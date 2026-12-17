@@ -16,7 +16,7 @@
 | :---: | :---: |
 | ![고양이 자동차 외관](docs/hardware/catcar_exterior_front_rear.jpg) | ![LCD 고양이 입모양 3종](docs/hardware/lcd_mouth_expressions.jpg) |
 
-| 표지판 속도 인식 자율주행 (2차 고도화) | 전방 5구역 장애물 회피 주행 (2차 고도화) |
+| 표지판 속도 인식 자율주행 (2차 고도화) | 실시간 장애물 회피 주행 (2차 고도화) |
 | :---: | :---: |
 | ![표지판 속도 인식](docs/screenshots/02_자율주행_표지판_속도인식.png) | ![장애물 회피 주행](docs/screenshots/03_자율주행_장애물_회피주행.png) |
 
@@ -35,7 +35,7 @@
 | 구분 | 핵심 목표 및 산출물 |
 | :--- | :--- |
 | **1차 프로젝트** *(발표 PPTX 기준)* | 기본 과제 4종 + 추가 기능 6종(소리·LCD 입모양·꼬리·전/후방 초음파·후진) · 고양이 외관 6단계 제작 · 1차 만능기판 제작(`RST–GND` 쇼트 실패) → 브레드보드 재구성 시연 |
-| **2차 고도화** *(현재 저장소 최종본)* | `perfboard_layout.html` 기반 **2차 PCB(v5) 재제작 및 아크릴 데크 실장 성공** · **ESP32-CAM Wi-Fi SoftAP** · **YOLOv8n 장애물 회피 & RapidOCR 표지판 속도 인식 자율주행** · **macOS 네이티브 디지털 계기판 앱** · **별도 Arduino Uno LCD 입모양 분리 구동** |
+| **2차 고도화** *(현재 저장소 최종본)* | `perfboard_layout.html` 기반 **2차 PCB(v5) 재제작 및 아크릴 데크 실장 성공** · **ESP32-CAM Wi-Fi SoftAP** · **YOLOv8n 장애물 회피 & RapidOCR 표지판 속도 인식 자율주행** · **macOS 네이티브 디지털 계기판 앱** · **Arduino Uno 보조 보드(5V 전원 공급 / LCD 분리 구동)** |
 
 ---
 
@@ -84,7 +84,7 @@ flowchart LR
   subgraph Vehicle["CatCar 차체 (2차 PCB v5)"]
     ESP["ESP32-CAM\nSoftAP CatCar-ESP32\nMJPEG :81 / UDP 4210"]
     NANO["Arduino Nano\n조향·ESC·초음파·터치·꼬리"]
-    UNO["Arduino Uno\n전면 16x2 LCD 고양이 입모양"]
+    UNO["Arduino Uno\n5V 전원 공급 / LCD 분리 구동"]
   end
 
   T98 --> TRANS
@@ -135,25 +135,25 @@ flowchart LR
 
 ### 2-4. 운전자 우선 안전 개입 & 무차량 데모 검증
 - **즉시 수동 복귀 (Override)**: 자율주행 중 **브레이크 페달을 밟거나** T98 3번 버튼 / `Space` 키를 누르면 즉시 수동 제어로 전환됩니다.
-- **차량 없이 동일한 AI 검증**: **2.5D 가상 도로 데모 시뮬레이터(4개 시나리오)**와 **키보드 주행(`WASD` + `Q/E`)**으로 차체 없이도 표지판 속도 제어·5구역 장애물 회피·고양이 상호작용 로직을 그대로 동작·검증할 수 있습니다. *(세부 프로토콜은 [catcar_software_summary.json](docs/presentation/catcar_software_summary.json) 참조)*
+- **차량 없이 동일한 AI 검증**: **2.5D 가상 도로 데모 시뮬레이터(4개 시나리오)**와 **키보드 주행(`WASD` + `Q/E`)**으로 차체 없이도 표지판 속도 제어·장애물 회피·고양이 상호작용 로직을 그대로 동작·검증할 수 있습니다. *(세부 프로토콜은 [catcar_software_summary.json](docs/presentation/catcar_software_summary.json) 참조)*
 
 ---
 
 ## 3. 디지털 계기판 & 소프트웨어 작동 화면
 
-| 01. 메인 대시보드 대기 화면 | 04. 고양이 쓰다듬기 상호작용 (`=^.^= PURR~`) |
+| 메인 대시보드 대기 화면 | 고양이 쓰다듬기 상호작용 (`=^.^= PURR~`) |
 | :---: | :---: |
 | ![메인 대기화면](docs/screenshots/01_메인_대시보드_대기화면.png) | ![고양이 상호작용](docs/screenshots/04_고양이_상호작용_쓰다듬기.png) |
 
-| 05. 후진(`R`) 후방 초음파 경고 & 자동 정지 | 06. 키보드 주행 모드 (`WASD` + `Q/E`) |
+| 후진(`R`) 후방 초음파 경고 & 자동 정지 | 키보드 주행 모드 (`WASD` + `Q/E`) |
 | :---: | :---: |
 | ![후방 초음파 경고](docs/screenshots/05_후진_후방초음파_장애물경고.png) | ![키보드 주행](docs/screenshots/06_키보드_주행모드.png) |
 
-| 07. 설정 ① 주행·데모 시뮬레이션 | 08. 설정 ② 자율주행·AI 튜닝 |
+| 설정 ① 주행·데모 시뮬레이션 | 설정 ② 자율주행·AI 튜닝 |
 | :---: | :---: |
 | ![설정 주행 데모](docs/screenshots/07_설정_주행_데모_시뮬레이션.png) | ![설정 자율주행 AI](docs/screenshots/08_설정_자율주행_AI튜닝.png) |
 
-| 09. 설정 ③ 연결·카메라 (90° 회전 · CIF) | 10. 설정 ④ T98 핸들·사운드 테스트 |
+| 설정 ③ 연결·카메라 (90° 회전 · CIF) | 설정 ④ T98 핸들·사운드 테스트 |
 | :---: | :---: |
 | ![설정 연결 카메라](docs/screenshots/09_설정_연결_카메라_90도회전.png) | ![설정 핸들 사운드](docs/screenshots/10_설정_핸들_사운드.png) |
 
@@ -202,18 +202,13 @@ flowchart LR
 | **브레드보드** | 1차 기판 실패 후 발표 시연을 위해 전원선 색 구분으로 회로 재구성 | **중간 시연 성공**: 기본·추가 기능 검증 (기존 SMD 타입 터치 센서 핀이 부러져 버튼 방식으로 임시 우회) |
 | **2차 PCB (v5)** | 자동 DRC 최적화 설계([perfboard_layout.html](docs/hardware/perfboard_layout.html))로 **신규 2차 PCB 재제작** 후 RC카 아크릴 상판에 실장 | **성공**: LCD 간헐 미동작 외 전 기능 정상 동작 (LCD는 별도 Arduino Uno로 분리, 터치 센서는 스루홀 `TTP223B` 신규 구매·교체로 해결) |
 
-#### 하드웨어 제작 중 겪은 주요 실패와 해결
-1. **1차 만능기판 `RST–GND` 쇼트 실패 → 2차 PCB(v5) 재제작**: 1차 기판은 나노 보드를 장착하기만 하면 원인 불명의 `RST–GND` 쇼트가 발생해 사용할 수 없었습니다. 브레드보드로 1차 시연을 마친 뒤, 배선 충돌을 자동 검증한 설계(`perfboard_layout.html`)를 기반으로 **2차 PCB를 처음부터 새로 제작**해 아크릴 상판에 안정적으로 실장했습니다.
-2. **기존 SMD 타입 터치 센서 핀 파손 → 신규 터치 센서(`TTP223B`) 구매·교체**: 처음 사용한 터치 센서는 핀이 **SMD 타입**으로 약해 배선·장착 과정에서 핀이 부러져 차체에 설치할 수 없었습니다. 1차 시연에서는 버튼으로 임시 대체했고, 이후 내구성이 좋은 일반 핀헤더(스루홀) 타입의 **`TTP223B (Blue)` 터치 센서를 새로 구매·교체**해 정상 장착했습니다.
-3. **2차 PCB 전면 LCD I2C(`A5`) 간헐 미동작 → 별도 Arduino Uno 분리**: 2차 기판에서 LCD를 제외한 모든 기능은 정상 동작했으나 LCD만 간헐적으로 통신이 끊어져, 전면 LCD만 **별도 Arduino Uno**로 분리해 독립 구동함으로써 제어 안정성과 고양이 입모양 3종을 동시에 확보했습니다.
-
-| SMD 터치 센서 핀 파손 및 1차 버튼 임시 교체 *(이후 `TTP223B`로 교체)* | 1차 PCB 실패 후 브레드보드 실물 재구성 |
-| :---: | :---: |
-| ![SMD 터치 센서 핀 파손 및 버튼 교체](docs/hardware/touch_sensor_smd_broken.jpg) | ![1차 브레드보드 실물 조립](docs/hardware/breadboard_actual_build.jpg) |
-
 | 1차 만능기판 앞면 (XH 2.54 배치) | 1차 만능기판 뒷면 (동선 단면 납땜) |
 | :---: | :---: |
 | ![1차 만능기판 앞면](docs/hardware/perfboard_v1_front.jpg) | ![1차 만능기판 뒷면](docs/hardware/perfboard_back_soldering.jpg) |
+
+| 1차 브레드보드 재구성 배선도 | 1차 브레드보드 실물 조립 |
+| :---: | :---: |
+| ![1차 브레드보드 배선도](docs/hardware/breadboard_wiring_v1.png) | ![1차 브레드보드 실물 조립](docs/hardware/breadboard_actual_build.jpg) |
 
 | 2차 PCB 앞면 (`v5` 최적화 설계 반영) | 2차 PCB 차체 아크릴 상판 최종 실장 |
 | :---: | :---: |
@@ -230,24 +225,29 @@ flowchart LR
 - **부품 맞춤형 컷아웃 & 간섭 검증**: 전면 LCD·전방 초음파, 후면 Ø6mm LED 2구·후방 초음파·꼬리 서보 마운트, 터치 홀, 분리형 귀(`ears_x2`)를 가공하고 163,247 포인트 클라우드 하체 스캔으로 간섭 검증 완료 (`최종 치수 380×205×147mm`).
 - **다중 프린터 분할 & 외관 마감**: `Z18` 통짜(보강 트리 서포트, 455g/42.3h) · `Replicator+` · `Sketch Sprint` 2·3분할(절단면 `Ø2.1mm` 필라멘트 조립 핀 6개)로 출력 후, 사포질 → 락카칠 → 양모펠트 털 부착 → 클레이(M자 무늬·귀·수염)로 마감.
 
-| 고양이 버스 3D 쉘 모델링 단독 렌더 | 3D 프린팅 후 사포질 · 락카칠 도색 과정 |
+| 3D 모델링 초기 컨셉 | 고양이 버스 3D 쉘 모델링 단독 렌더 |
 | :---: | :---: |
-| ![고양이 버스 3D 쉘 렌더](docs/hardware/catbus_3d_shell_render.jpg) | ![외관 락카칠 도색 과정](docs/hardware/shell_spray_painting.jpg) |
+| ![3D 컨셉 모델링](docs/hardware/catcar_3d_concept.jpg) | ![고양이 버스 3D 쉘 렌더](docs/hardware/catbus_3d_shell_render.jpg) |
 
 | `mini_catbus_v10` 3D 모델 & 치수 비교 (`380×205×147mm`) | 하체 스캔(16만 점) · LCD · 초음파 간섭 분석 |
 | :---: | :---: |
 | ![v10 프리뷰](modeling/renders/mini_catbus_v10_preview.png) | ![v10 간섭 분석](modeling/renders/mini_catbus_v10_clash_spec.png) |
 
-| 3D 모델링 초기 컨셉 | 1차 브레드보드 재구성 배선도 |
-| :---: | :---: |
-| ![3D 컨셉 모델링](docs/hardware/catcar_3d_concept.jpg) | ![1차 브레드보드 배선도](docs/hardware/breadboard_wiring_v1.png) |
+| 3D 프린팅 후 사포질 · 락카칠 도색 과정 |
+| :---: |
+| ![외관 락카칠 도색 과정](docs/hardware/shell_spray_painting.jpg) |
 
 ---
 
 ## 5. 하드웨어 트러블슈팅 요약
 
-- **1·2차 PCB 제작 & LCD 분리**: 1차 `RST–GND` 쇼트 실패 후 2차 PCB(v5)를 새로 제작해 실장 완료; 2차 기판의 간헐적 LCD I2C 이슈는 별도 Arduino Uno([uno_catcar_lcd.ino](uno_catcar_lcd/uno_catcar_lcd.ino))로 분리 구동해 해결.
-- **SMD 터치 센서 핀 파손 교체 & 핀 교정**: 기존 SMD 타입 터치 센서 핀 파손으로 설치 불가 → 1차 버튼 임시 우회 후 스루홀 `TTP223B` 신규 구매·교체, 커넥터(`J9`) 핀 순서 교정 및 나노 `Old Bootloader(57600)` 업로드로 해결.
+1. **1차 만능기판 `RST–GND` 쇼트 실패 → 2차 PCB(v5) 재제작**: 1차 기판은 나노 보드를 장착하기만 하면 원인 불명의 `RST–GND` 쇼트가 발생해 사용할 수 없었습니다. 브레드보드로 1차 시연을 마친 뒤, 배선 충돌을 자동 검증한 설계([perfboard_layout.html](docs/hardware/perfboard_layout.html))를 기반으로 **2차 PCB를 처음부터 새로 제작**해 아크릴 상판에 안정적으로 실장했습니다.
+2. **기존 SMD 타입 터치 센서 핀 파손 → 스루홀 `TTP223B` 구매·교체 및 핀 교정**: 처음 사용한 터치 센서는 핀이 **SMD 타입**으로 약해 배선·장착 과정에서 핀이 부러져 설치할 수 없었습니다. 1차 시연에서는 버튼으로 임시 대체한 뒤, 일반 핀헤더(스루홀) 타입의 **`TTP223B (Blue)` 터치 센서를 새로 구매·교체**하고 커넥터(`J9`) 핀 순서 교정 및 나노 `Old Bootloader(57600)` 업로드로 정상 동작을 확보했습니다.
+3. **2차 PCB 전면 LCD I2C(`A5`) 간헐 미동작 → 별도 Arduino Uno 분리 구동**: 2차 기판에서 LCD를 제외한 모든 기능은 정상 동작했으나 LCD만 간헐적으로 통신이 끊어져, 전면 LCD를 별도 Arduino Uno([uno_catcar_lcd.ino](uno_catcar_lcd/uno_catcar_lcd.ino))로 분리 구동할 수 있도록 격리해 제어 안정성을 확보했습니다.
+
+| SMD 터치 센서 핀 파손 및 1차 버튼 임시 교체 *(이후 스루홀 `TTP223B`로 최종 교체)* |
+| :---: |
+| ![SMD 터치 센서 핀 파손 및 버튼 교체](docs/hardware/touch_sensor_smd_broken.jpg) |
 
 ---
 
