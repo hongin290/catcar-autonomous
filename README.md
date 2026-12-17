@@ -257,9 +257,13 @@ flowchart LR
 | **터치 감지 면적** | 소형 패드 — 두꺼운 양모펠트 외관 아래에서 인식 범위가 좁음 | **대형 동심원 정전식 패드** — 양모펠트 털 위에서 고양이를 쓰다듬어도 넓고 안정적으로 인식 |
 | **동작 상태 확인** | 외부에서 인식 여부 육안 확인 어려움 | **내장 초록색 상태 LED** — 덮개를 열지 않고도 지붕 위 불빛으로 터치 인식 즉시 확인 |
 
-| 기존 SMD 터치 센서 핀 파손 & 1차 버튼 임시 교체 | 신규 구매한 스루홀 타입 `TTP223B (Blue)` 터치 센서 |
-| :---: | :---: |
-| ![SMD 터치 센서 핀 파손 및 버튼 교체](docs/hardware/touch_sensor_smd_broken.jpg) | ![신규 교체 TTP223B Blue 터치 센서](docs/hardware/touch_sensor_ttp223b_replacement.jpg) |
+| 기존 SMD 터치 센서 파손 부위 강조 (`① SMD 핀 탈락` · `② 구멍 없는 SMD 표면 패드 파손`) |
+| :---: |
+| ![기존 SMD 터치 센서 파손 강조](docs/hardware/touch_sensor_smd_broken_annotated.jpg) |
+
+| 신규 교체 `TTP223B (Blue)` 핵심 개선 포인트 4곳 (`① 스루홀 90° 핀헤더` · `② 초록색 LED` · `③ 대형 터치 패드` · `④ 4모서리 고정 홀`) |
+| :---: |
+| ![신규 교체 TTP223B Blue 개선 포인트 강조](docs/hardware/touch_sensor_ttp223b_annotated.jpg) |
 
 ---
 
