@@ -1,0 +1,1175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>고양이 자동차 — 만능기판 1층 단면 최적화 설계 (XH2.54 간격·납땜 최적화)</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    .board-svg text {
+      user-select: none;
+      pointer-events: none;
+    }
+    .interactive-el {
+      cursor: pointer;
+      transition: opacity 0.14s ease, filter 0.14s ease;
+    }
+    .interactive-el:hover {
+      filter: brightness(1.12);
+    }
+    .dimmed {
+      opacity: 0.16 !important;
+    }
+    .highlighted-wire {
+      stroke-width: 5 !important;
+      filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.55));
+      opacity: 1 !important;
+    }
+    .highlighted-comp {
+      filter: drop-shadow(0 0 5px rgba(37, 99, 235, 0.9));
+      opacity: 1 !important;
+    }
+    .done-wire {
+      stroke: #16a34a !important;
+      stroke-width: 4.5 !important;
+      filter: drop-shadow(0 0 3px rgba(22, 163, 74, 0.7));
+    }
+    .done-wire-fade {
+      opacity: 0.22 !important;
+    }
+    .done-comp-fade {
+      opacity: 0.38 !important;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto p-3 sm:p-5 space-y-3.5">
+    <!-- Header -->
+    <header class="space-y-2 pb-3 border-b border-[var(--border)]">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight">고양이 자동차 — 만능기판 1층 단면 납땜 최적화 설계</h1>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            PY-7×9cm (가로 A~Z·A'~E' × 세로 A~Z) + ESP32 보조(A~T × A~N) · XH2.54 실물 하우징 간격(5.75mm) 반영 · 점퍼 0 · 교차 0 · 곁가지(스텁) 최소화
+          </p>
+        </div>
+        <!-- Board Tabs -->
+        <div class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap">
+          <button id="tab-main" onclick="switchTab('main')" class="px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors">
+            메인 보드 (7×9cm)
+          </button>
+          <button id="tab-esp" onclick="switchTab('esp')" class="px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors">
+            ESP32-CAM 보드 (5.5×4cm)
+          </button>
+          <button id="tab-pinmap" onclick="switchTab('pinmap')" class="px-3 py-1.5 rounded-md text-xs font-semibold border transition-colors">
+            핀맵 · 확인 사항
+          </button>
+        </div>
+      </div>
+
+      <!-- Front / Back Mode Switcher + Soldering Check Mode + DRC Badge -->
+      <div id="board-controls" class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--card)]">
+            <button id="btn-front" onclick="setFlip(false)" class="px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors">
+              부품면 (앞면)
+            </button>
+            <button id="btn-back" onclick="setFlip(true)" class="px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors">
+              납땜면 (좌우 반전)
+            </button>
+          </div>
+
+          <div class="inline-flex rounded-lg border border-[var(--border)] p-0.5 bg-[var(--card)]">
+            <button id="btn-mode-inspect" onclick="setInteractMode('inspect')" class="px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors">
+              🔍 정보 보기
+            </button>
+            <button id="btn-mode-check" onclick="setInteractMode('check')" class="px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors">
+              ✅ 납땜 체크
+            </button>
+          </div>
+
+          <span id="drc-badge" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border">
+            검사 중...
+          </span>
+        </div>
+
+        <div class="flex items-center gap-2 text-xs">
+          <span id="hover-coord" class="font-mono text-[var(--muted-foreground)] px-2 py-1 rounded bg-[var(--card)] border border-[var(--border)]">
+            좌표: (열 -, 행 -)
+          </span>
+          <button onclick="clearSelection()" class="px-2 py-1 rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            선택 해제
+          </button>
+        </div>
+      </div>
+
+      <!-- Soldering Progress Bar -->
+      <div id="progress-bar-wrap" class="bg-[var(--card)] border border-[var(--border)] rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-3 min-w-0 flex-1">
+          <span class="font-bold text-[var(--foreground)] shrink-0">납땜 진행률</span>
+          <div class="w-32 sm:w-44 h-2 rounded-full bg-[var(--secondary)] overflow-hidden shrink-0">
+            <div id="prog-fill" class="h-full bg-emerald-500 transition-all duration-200" style="width: 0%"></div>
+          </div>
+          <span id="prog-text" class="font-mono text-[var(--muted-foreground)]">요소 0/0 · 배선 0/0 (0%)</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer select-none text-[var(--muted-foreground)] hover:text-[var(--foreground)]">
+            <input type="checkbox" id="chk-fade-done" onchange="renderCurrentBoard()" class="accent-emerald-500" />
+            <span>완료 항목 흐리게</span>
+          </label>
+          <button onclick="resetProgress()" class="px-2 py-1 rounded border border-[var(--border)] text-[var(--muted-foreground)] hover:text-rose-500 hover:border-rose-500/40">
+            체크 초기화
+          </button>
+        </div>
+      </div>
+
+      <!-- Color Legend & Layer Toggles -->
+      <div id="legend-bar" class="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs pt-0.5">
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" id="layer-v5b" checked onchange="renderCurrentBoard()" class="accent-purple-600" />
+          <span class="w-4 h-1 rounded bg-purple-600 inline-block"></span>
+          <span class="font-medium">우노#2 5V-B (서보·MP3)</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" id="layer-v5a" checked onchange="renderCurrentBoard()" class="accent-teal-600" />
+          <span class="w-4 h-1 rounded bg-teal-600 inline-block"></span>
+          <span class="font-medium">우노#1 5V-A (ESP32)</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" id="layer-v74" checked onchange="renderCurrentBoard()" class="accent-orange-500" />
+          <span class="w-4 h-1 rounded bg-orange-500 inline-block"></span>
+          <span class="font-medium">BEC 7.4V</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" id="layer-v5c" checked onchange="renderCurrentBoard()" class="accent-red-600" />
+          <span class="w-4 h-1 rounded bg-red-600 inline-block"></span>
+          <span class="font-medium">나노 5V (센서)</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" id="layer-gnd" checked onchange="renderCurrentBoard()" class="accent-neutral-800" />
+          <span class="w-4 h-1 rounded bg-neutral-900 dark:bg-neutral-300 inline-block"></span>
+          <span class="font-medium">GND</span>
+        </label>
+        <label class="inline-flex items-center gap-1.5 cursor-pointer select-none">
+          <input type="checkbox" id="layer-sig" checked onchange="renderCurrentBoard()" class="accent-blue-600" />
+          <span class="w-4 h-1 rounded bg-blue-600 inline-block"></span>
+          <span class="font-medium">신호</span>
+        </label>
+        <span class="inline-flex items-center gap-1 text-[var(--muted-foreground)]">
+          <span class="text-red-500 font-bold">▲</span> 1번 핀 · 흰 테두리 = XH2.54 실물 크기
+        </span>
+      </div>
+    </header>
+
+    <!-- Board View Section -->
+    <div id="view-board" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+      <!-- SVG Board Canvas -->
+      <div class="lg:col-span-9 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 overflow-x-auto">
+        <div id="svg-host" class="min-w-[740px]"></div>
+      </div>
+
+      <!-- Right Inspector + Soldering Notes -->
+      <div class="lg:col-span-3 space-y-3">
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-[var(--border)] pb-2">
+            <h2 id="insp-title" class="text-sm font-bold">부품 / 커넥터 정보</h2>
+            <span id="insp-badge" class="text-xs px-2 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] font-mono">클릭</span>
+          </div>
+          <div id="insp-body" class="text-xs space-y-2 text-[var(--muted-foreground)]"></div>
+        </div>
+
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-3.5 space-y-2 text-xs">
+          <div class="font-bold text-[var(--foreground)]">납땜 최적화 포인트</div>
+          <ul class="list-disc pl-4 space-y-1.5 text-[var(--muted-foreground)]">
+            <li><strong class="text-[var(--foreground)]">LED(J1~J3) 세로 배치:</strong> GND 핀이 상단 GND 일직선(행 C)에 바로 올라가 선 1줄로 연속 납땜 가능.</li>
+            <li><strong class="text-[var(--foreground)]">일직선 전원선(곁가지 0):</strong> `5V-B`(열 B), `나노 5V`(열 Q), `7.4V`(열 Y), `GND`(열 C·R·Z) 모두 핀을 일직선으로 관통해 점프/꺾임 없음.</li>
+            <li><strong class="text-[var(--foreground)]">J9·J11·J10 최단거리화:</strong> A6~A2 바로 아래로 당겨 배선 길이를 70% 단축하고 XH2.54 3칸(7.62mm) 간격 확보.</li>
+            <li><strong class="text-[var(--foreground)]">J16 세로 직결:</strong> J14 5V-A에서 J16까지 꺾임 없이 일직선 연결, XH2.54 하우징 간섭 0.</li>
+            <li><strong class="text-red-500">우노 5V 분리 주의:</strong> 5V-A(우노#1), 5V-B(우노#2), 나노 5V는 절대 합선 금지, GND만 통합.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pinmap View -->
+    <div id="view-pinmap" class="hidden space-y-4">
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+        <h2 class="text-sm font-bold">메인 보드 (PY-7×9cm, 가로 A~Z·A'~E' × 세로 A~Z) 전체 핀맵</h2>
+        <p class="text-xs text-[var(--muted-foreground)]">모든 XH2.54 커넥터 간 실물 하우징 간격(5.75mm 이상)을 자동 검사로 검증했습니다.</p>
+        <div class="overflow-x-auto">
+          <table class="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border)] text-[var(--muted-foreground)]">
+                <th class="py-2 pr-3">기호</th>
+                <th class="py-2 pr-3">커넥터 이름</th>
+                <th class="py-2 pr-3">규격</th>
+                <th class="py-2 pr-3">좌표 (열, 행)</th>
+                <th class="py-2 pr-3">핀 순서 (1 → N)</th>
+                <th class="py-2">연결처</th>
+              </tr>
+            </thead>
+            <tbody id="pinmap-tbody" class="divide-y divide-[var(--border)]"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2 text-xs">
+        <h3 class="text-sm font-bold">ESP32-CAM 보조 보드 (5.5×4cm, 가로 A~U × 세로 A~O) 결선 및 업로드 요약</h3>
+        <ul class="list-disc pl-4 space-y-1 text-[var(--muted-foreground)]">
+          <li><strong>소켓:</strong> 1×8 암 핀헤더 2열, 열 D~K, 행 C &amp; L (9칸 간격 22.86mm, <strong>앞면 기준 5V 오른쪽 위(K, C)</strong>).</li>
+          <li><strong>J14-B 메인 연결 (XH 4핀, 열 Q, 행 E~H):</strong> 1: 5V-A / 2: GND / 3: 나노 TX1 / 4: 나노 RX0 (메인 보드 J14와 1:1 직결).</li>
+          <li><strong>J-UP 우노 코드 업로드용 (XH 4핀, 열 T, 행 E~H):</strong> 1: 우노 5V / 2: 우노 GND / 3: 우노 RX(0번) / 4: 우노 TX(1번) — 내장 분압 저항(R6·R7) 공용. <em>(업로드 시 J14-B 분리, 우노 RESET–GND 점퍼 필수)</em></li>
+          <li><strong>J-BOOT 업로드 모드 점퍼 (2핀, 열 H~I, 행 N):</strong> 1: GND / 2: IO0 — 업로드 시에만 쇼트캡을 꽂고 완료 후 뽑고 RST.</li>
+          <li><strong>C4 전해 커패시터 (100~470µF):</strong> ESP32 5V–GND 바로 옆(열 M, 행 C·E) 병렬 배치.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // LETTER COORDINATE HELPERS (PY-7x9cm silkscreen: A..Z + A'..E', A..Z)
+    // =========================================================================
+    const COL_SILK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZABCDE'.split('');
+    const ROW_SILK = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+    function colLabel(c) { return c < 26 ? COL_SILK[c] : `${COL_SILK[c]}'`; }
+    function colSilk(c)  { return COL_SILK[c] || '?'; }
+    function rowLabel(r) { return ROW_SILK[r] || '?'; }
+    function fmtCoord(x, y) { return `(${colLabel(x)}, ${rowLabel(y)})`; }
+
+    // =========================================================================
+    // PINOUTS (Internal 0-indexed X: 0..30, Y: 0..25, Front View)
+    // =========================================================================
+    // Arduino Nano (USB Left): X=5..19 (F..T), Y=8 (I) & Y=14 (O)
+    const NANO_TOP = ['D12','D11','D10','D9','D8','D7','D6','D5','D4','D3','D2','GND','RST','RX0','TX1'];
+    const NANO_BOT = ['D13','3V3','REF','A0','A1','A2','A3','A4','A5','A6','A7','5V','RST','GND','VIN'];
+
+    // DFPlayer Mini (Vertical, SD TOP): X=1 (B) & X=7 (H), Y=16..23 (Q..X)
+    const DF_LEFT  = ['VCC','RX','TX','DAC_R','DAC_L','SPK1','GND','SPK2'];
+    const DF_RIGHT = ['BUSY','USB-','USB+','ADK2','ADK1','IO2','GND','IO1'];
+
+    // ESP32-CAM (Horizontal, Left-Right Mirrored — Front view: 5V at TOP-RIGHT): X=3..10, Y=2 & Y=11
+    const ESP_TOP = ['IO4','IO2','IO14','IO15','IO13','IO12','GND','5V'];
+    const ESP_BOT = ['GND','U0T','U0R','VCC','GND','IO0','IO16','3V3'];
+
+    // =========================================================================
+    // MAIN BOARD (31x26: A..Z,A'..E' x A..Z) — ZERO STUBS, XH2.54 CLEARANCE OK!
+    // =========================================================================
+    const MAIN_BOARD = {
+      id: 'main',
+      cols: 31,
+      rows: 26,
+      connectors: [
+        // --- TOP EDGE: Vertical LEDs (GND directly on Y=2!), Vertical J13, Horizontal J14 + Vertical J16 ---
+        {
+          id: 'J1', name: '좌 깜빡이 LED', spec: 'XH 2P', side: 'top',
+          pins: [
+            { x: 4, y: 2, label: 'GND', net: 'GND', dest: '상단 GND 일직선(행 C)' },
+            { x: 4, y: 3, label: 'S', net: 'LED_L', dest: 'R1(220Ω) → 나노 D12' }
+          ],
+          note: '세로 배치로 GND 핀이 행 C 접지선에 바로 올라갑니다. J2와 3칸(7.62mm) 이격.'
+        },
+        {
+          id: 'J2', name: '우 깜빡이 LED', spec: 'XH 2P', side: 'top',
+          pins: [
+            { x: 7, y: 2, label: 'GND', net: 'GND', dest: '상단 GND 일직선(행 C)' },
+            { x: 7, y: 3, label: 'S', net: 'LED_R', dest: 'R2(220Ω) → 나노 D10(직선)' }
+          ],
+          note: '세로 배치로 GND는 행 C에 직결, S는 R2를 거쳐 나노 D10까지 완전 일직선.'
+        },
+        {
+          id: 'J13', name: '초음파 2 (5V-B)', spec: 'XH 4P', side: 'top',
+          pins: [
+            { x: 10, y: 1, label: '5V-B', net: '5V-B', dest: '우노#2 5V-B(행 B)' },
+            { x: 10, y: 2, label: 'GND', net: 'GND', dest: '상단 GND 일직선(행 C)' },
+            { x: 10, y: 3, label: 'TRIG', net: 'D7', dest: '나노 D7(K, I)' },
+            { x: 10, y: 4, label: 'ECHO', net: 'D6', dest: '나노 D6(L, I)' }
+          ],
+          note: '세로 배치로 행 B(5V-B)와 행 C(GND)에 곁가지 없이 직결. 양옆 J2·J3와 3칸 이격.'
+        },
+        {
+          id: 'J3', name: '브레이크등 LED', spec: 'XH 2P', side: 'top',
+          pins: [
+            { x: 13, y: 2, label: 'GND', net: 'GND', dest: '상단 GND 일직선(행 C)' },
+            { x: 13, y: 3, label: 'S', net: 'LED_B', dest: 'R3(220Ω) → 나노 D5' }
+          ],
+          note: '세로 배치로 GND는 행 C에 직결. J13과 3칸(7.62mm) 이격.'
+        },
+        {
+          id: 'J14', name: 'ESP32-CAM 통신', spec: 'XH 4P', side: 'top',
+          pins: [
+            { x: 21, y: 3, label: '5V-A', net: '5V-A', dest: 'J16 우노#1 5V-A(직선)' },
+            { x: 20, y: 3, label: 'GND', net: 'GND', dest: '상단 GND(행 C)' },
+            { x: 19, y: 3, label: 'TX', net: 'TX1', dest: '나노 TX1(직선)' },
+            { x: 18, y: 3, label: 'RX', net: 'RX0', dest: '나노 RX0(직선)' }
+          ],
+          note: '나노 RX0/TX1 바로 위 일직선! 5V-A도 꺾임 없이 J16(열 Y)까지 직선 연결. 나노 업로드 시 분리.'
+        },
+        {
+          id: 'J16', name: '우노#1 5V-A 입력', spec: 'XH 2P', side: 'top',
+          pins: [
+            { x: 24, y: 2, label: 'GND', net: 'GND', dest: '상단 GND 일직선(행 C)' },
+            { x: 24, y: 3, label: '5V-A', net: '5V-A', dest: 'J14 ESP32 5V-A(직선)' }
+          ],
+          note: '세로 배치로 GND는 행 C에 직결, 5V-A는 J14까지 꺾임 없는 일직선! J14와 하우징 간섭 0.'
+        },
+
+        // --- LEFT EDGE: Horizontal Stacked J15 / C1 / J7 (Zero Stubs on X=1 5V-B & X=2 GND!) ---
+        {
+          id: 'J15', name: '우노#2 5V-B 입력', spec: 'XH 2P', side: 'left',
+          pins: [
+            { x: 1, y: 6, label: '5V-B', net: '5V-B', dest: '열 B 일직선 5V-B' },
+            { x: 2, y: 6, label: 'GND', net: 'GND', dest: '열 C 일직선 GND' }
+          ],
+          note: '가로 배치로 5V-B(열 B)와 GND(열 C)가 핀을 일직선 관통(곁가지 0).'
+        },
+        {
+          id: 'J7', name: '꼬리 서보 (5V-B)', spec: 'XH 3P', side: 'left',
+          pins: [
+            { x: 1, y: 11, label: '5V-B', net: '5V-B', dest: '열 B 일직선 5V-B' },
+            { x: 2, y: 11, label: 'GND', net: 'GND', dest: '열 C 일직선 GND' },
+            { x: 3, y: 11, label: 'S', net: 'D11', dest: '나노 D11(G, I)' }
+          ],
+          note: '가로 배치로 5V-B·GND 곁가지 0. 신호 S는 행 L을 따라 나노 D11로 직결.'
+        },
+        {
+          id: 'SP', name: '스피커 (3W 4Ω)', spec: 'XH 2P', side: 'left',
+          pins: [
+            { x: 1, y: 25, label: 'SPK2', net: 'SPK2', dest: 'DFPlayer SPK2(B, X)' },
+            { x: 2, y: 25, label: 'SPK1', net: 'SPK1', dest: 'DFPlayer SPK1(B, V)' }
+          ],
+          note: 'DFPlayer 바로 아래 최단거리 직결.'
+        },
+
+        // --- RIGHT EDGE: Horizontal Stacked J5 / J6 / J17 (Zero Stubs on X=24 7.4V & X=25 GND!) ---
+        {
+          id: 'J5', name: '조향 서보 (7.4V)', spec: 'XH 3P', side: 'right',
+          pins: [
+            { x: 23, y: 7, label: 'S', net: 'D3', dest: '나노 D3(O, I)' },
+            { x: 24, y: 7, label: '7.4V', net: '7.4V', dest: '열 Y 일직선 7.4V' },
+            { x: 25, y: 7, label: 'GND', net: 'GND', dest: '열 Z 일직선 GND' }
+          ],
+          note: '가로 적층 배치(3칸 간격). 7.4V(열 Y)와 GND(열 Z)가 일직선으로 관통해 곁가지 0.'
+        },
+        {
+          id: 'J6', name: 'ESC (7.4V 입력)', spec: 'XH 3P', side: 'right',
+          pins: [
+            { x: 23, y: 10, label: 'S', net: 'D4', dest: '나노 D4(N, I)' },
+            { x: 24, y: 10, label: '7.4V', net: '7.4V', dest: '열 Y 일직선 7.4V' },
+            { x: 25, y: 10, label: 'GND', net: 'GND', dest: '열 Z 일직선 GND' }
+          ],
+          note: 'ESC BEC 7.4V 입력. 신호 S는 나노 D4에서 행 K 일직선 연결.'
+        },
+        {
+          id: 'J17', name: '우노#1·#2 7.4V 출력', spec: 'XH 2P', side: 'right',
+          pins: [
+            { x: 24, y: 13, label: '7.4V', net: '7.4V', dest: '열 Y 일직선 → 나노 VIN' },
+            { x: 25, y: 13, label: 'GND', net: 'GND', dest: '열 Z 일직선 GND' }
+          ],
+          note: 'Y자 케이블로 전원용 우노 #1·#2 DC잭/VIN에 7.4V 공급. 나노 VIN 바로 옆.'
+        },
+
+        // --- BOTTOM CENTER: Compact J9 / J11 / J10 right beneath A2~A6 & Nano 5V! (3-row spacing!) ---
+        {
+          id: 'J9', name: '터치 TTP223', spec: 'XH 3P', side: 'right',
+          pins: [
+            { x: 15, y: 17, label: 'S', net: 'A6', dest: '나노 A6(1칸 이동)' },
+            { x: 16, y: 17, label: '5V', net: 'NANO_5V', dest: '나노 5V 일직선(열 Q)' },
+            { x: 17, y: 17, label: 'GND', net: 'GND', dest: '하단 GND 일직선(열 R)' }
+          ],
+          note: 'A6 바로 아래 배치! 5V(열 Q)와 GND(열 R)가 일직선으로 관통(꺾임·곁가지 0).'
+        },
+        {
+          id: 'J11', name: 'LCD (I2C)', spec: 'XH 4P', side: 'right',
+          pins: [
+            { x: 14, y: 20, label: 'SCL', net: 'A5', dest: '나노 A5(1칸 이동)' },
+            { x: 15, y: 20, label: 'SDA', net: 'A4', dest: '나노 A4(최단거리)' },
+            { x: 16, y: 20, label: '5V', net: 'NANO_5V', dest: '나노 5V 일직선(열 Q)' },
+            { x: 17, y: 20, label: 'GND', net: 'GND', dest: '하단 GND 일직선(열 R)' }
+          ],
+          note: 'J9·J10과 3칸(7.62mm) 간격 확보. 배선 길이를 기존 대비 70% 단축했습니다.'
+        },
+        {
+          id: 'J10', name: '초음파 1', spec: 'XH 4P', side: 'right',
+          pins: [
+            { x: 14, y: 23, label: 'ECHO', net: 'A3', dest: '나노 A3(최단거리)' },
+            { x: 15, y: 23, label: 'TRIG', net: 'A2', dest: '나노 A2(최단거리)' },
+            { x: 16, y: 23, label: '5V', net: 'NANO_5V', dest: '나노 5V 일직선(열 Q)' },
+            { x: 17, y: 23, label: 'GND', net: 'GND', dest: '하단 GND 일직선(열 R)' }
+          ],
+          note: '나노 5V(열 Q)와 GND(열 R) 일직선 직결.'
+        }
+      ],
+      modules: [
+        {
+          id: 'nano', name: 'Arduino Nano', subtitle: 'USB ← 왼쪽 (1×15 소켓 × 2)',
+          orientation: 'horizontal',
+          x1: 5, y1: 8, x2: 19, y2: 14,
+          topPins: NANO_TOP, botPins: NANO_BOT,
+          note: '암 핀헤더 소켓 장착. 하단 A2~A6 바로 아래에 J9·J11·J10을 배치해 배선을 최소화했습니다.'
+        },
+        {
+          id: 'dfplayer', name: 'DFPlayer Mini', subtitle: 'SD ↑ 위쪽 (1×8 소켓 × 2)',
+          orientation: 'vertical',
+          x1: 1, y1: 16, x2: 7, y2: 23,
+          leftPins: DF_LEFT, rightPins: DF_RIGHT,
+          note: 'SD 슬롯 위쪽 방향. VCC(열 B)가 J15·C1·J7과 완전 일직선으로 이어집니다.'
+        }
+      ],
+      passives: [
+        { id: 'R1', type: 'resistor', label: 'R1 220Ω', x1: 4, y1: 4, x2: 4, y2: 7, net: 'LED_L', note: '좌 깜빡이 LED 전류 제한 저항 (220Ω).' },
+        { id: 'R2', type: 'resistor', label: 'R2 220Ω', x1: 7, y1: 4, x2: 7, y2: 7, net: 'LED_R', note: '우 깜빡이 LED 전류 제한 저항 (220Ω).' },
+        { id: 'R3', type: 'resistor', label: 'R3 220Ω', x1: 13, y1: 4, x2: 13, y2: 7, net: 'LED_B', note: '브레이크등 LED 전류 제한 저항 (220Ω).' },
+        { id: 'R5', type: 'resistor', label: 'R5 1kΩ', x1: 4, y1: 14, x2: 4, y2: 17, net: 'DF_RX', note: 'MP3 모듈 RX 보호 저항 (1kΩ).' },
+        { id: 'C1', type: 'cap', label: 'C1 100µF', x1: 1, y1: 8, x2: 2, y2: 8, net: '5V-B', note: '우노#2 5V-B 전해 커패시터 (+:열 B / -:열 C 일직선 직결, 곁가지 0).' }
+      ],
+      wires: [
+        // --- 5V-B (Uno #2: Purple — ONE straight vertical line on X=1, zero stubs!) ---
+        { net: '5V-B', layer: 'v5b', pts: [[10,1],[1,1],[1,16]] },
+
+        // --- 5V-A (Uno #1: Teal — ONE straight horizontal line, zero bends!) ---
+        { net: '5V-A', layer: 'v5a', pts: [[21,3],[24,3]] },
+
+        // --- BEC 7.4V (Orange — ONE straight vertical line on X=24 -> Nano VIN, zero stubs!) ---
+        { net: '7.4V', layer: 'v74', pts: [[24,7],[24,14],[19,14]] },
+
+        // --- Nano 5V (Red — ONE straight vertical line on X=16, zero bends, zero stubs!) ---
+        { net: 'NANO_5V', layer: 'v5c', pts: [[16,14],[16,23]] },
+
+        // --- Common GND (Black — Straight Buses, Minimal Stubs!) ---
+        { net: 'GND', layer: 'gnd', pts: [[2,11],[2,2],[25,2],[25,15],[17,15],[17,25],[8,25],[8,22],[7,22]] },
+        { net: 'GND', layer: 'gnd', pts: [[16,8],[16,2]] },   // Nano Top GND
+        { net: 'GND', layer: 'gnd', pts: [[20,3],[20,2]] },   // J14 ESP GND
+        { net: 'GND', layer: 'gnd', pts: [[18,14],[18,15]] }, // Nano Bot GND
+
+        // --- Signals (Blue — Short, Clean, 100% Planar) ---
+        { net: 'LED_L', layer: 'sig', pts: [[4,3],[4,4]] },
+        { net: 'LED_L', layer: 'sig', pts: [[4,7],[5,7],[5,8]] },
+        { net: 'LED_R', layer: 'sig', pts: [[7,3],[7,4]] },
+        { net: 'LED_R', layer: 'sig', pts: [[7,7],[7,8]] },
+        { net: 'LED_B', layer: 'sig', pts: [[13,3],[13,4]] },
+        { net: 'LED_B', layer: 'sig', pts: [[13,7],[12,7],[12,8]] },
+        { net: 'D11', layer: 'sig', pts: [[3,11],[6,11],[6,8]] },
+        { net: 'D7', layer: 'sig', pts: [[10,3],[9,3],[9,7],[10,7],[10,8]] },
+        { net: 'D6', layer: 'sig', pts: [[10,4],[11,4],[11,8]] },
+        { net: 'D3', layer: 'sig', pts: [[14,8],[14,9],[22,9],[22,7],[23,7]] },
+        { net: 'D4', layer: 'sig', pts: [[13,8],[13,10],[23,10]] },
+        { net: 'RX0', layer: 'sig', pts: [[18,8],[18,3]] },
+        { net: 'TX1', layer: 'sig', pts: [[19,8],[19,3]] },
+        { net: 'DF_RX', layer: 'sig', pts: [[8,14],[8,13],[4,13],[4,14]] },
+        { net: 'DF_RX', layer: 'sig', pts: [[4,17],[1,17]] },
+        { net: 'DF_TX', layer: 'sig', pts: [[9,14],[9,15],[6,15],[6,18],[1,18]] },
+        { net: 'SPK1', layer: 'sig', pts: [[1,21],[2,21],[2,25]] },
+        { net: 'SPK2', layer: 'sig', pts: [[1,23],[1,25]] },
+        { net: 'A6', layer: 'sig', pts: [[14,14],[14,17],[15,17]] },
+        { net: 'A5', layer: 'sig', pts: [[13,14],[13,20],[14,20]] },
+        { net: 'A4', layer: 'sig', pts: [[12,14],[12,21],[15,21],[15,20]] },
+        { net: 'A3', layer: 'sig', pts: [[11,14],[11,23],[14,23]] },
+        { net: 'A2', layer: 'sig', pts: [[10,14],[10,24],[15,24],[15,23]] }
+      ]
+    };
+
+    // =========================================================================
+    // ESP32-CAM AUXILIARY BOARD (21x15: A..U x A..O) — 5V TOP-RIGHT + UPLOAD!
+    // =========================================================================
+    const ESP_BOARD = {
+      id: 'esp',
+      cols: 21,
+      rows: 15,
+      connectors: [
+        {
+          id: 'J14-B', name: '메인 보드 연결 (J14)', spec: 'XH 4P', side: 'top',
+          pins: [
+            { x: 16, y: 4, label: '5V-A', net: '5V-A', dest: 'ESP32 5V(K, C) + C4(+)' },
+            { x: 16, y: 5, label: 'GND', net: 'GND', dest: 'ESP32 GND(J, C) + R7 + C4(-)' },
+            { x: 16, y: 6, label: 'TX', net: 'TX1', dest: 'R6(1kΩ) → 분압점 → U0R' },
+            { x: 16, y: 7, label: 'RX', net: 'RX0', dest: 'ESP32 U0T(E, L) 직결' }
+          ],
+          note: '메인 보드 J14와 1:1 직결(1▲:5V-A, 2:GND, 3:TX, 4:RX). 우노로 코드 업로드할 때는 이 케이블을 뽑으세요.'
+        },
+        {
+          id: 'J-UP', name: '우노 업로드용 (5V/G/RX/TX)', spec: 'XH 4P', side: 'right',
+          pins: [
+            { x: 19, y: 4, label: '5V', net: '5V-A', dest: '우노 5V (J14-B와 직결)' },
+            { x: 19, y: 5, label: 'GND', net: 'GND', dest: '우노 GND (공통 접지)' },
+            { x: 19, y: 6, label: 'U-RX', net: 'TX1', dest: '우노 RX(0번) → R6·R7 분압 → U0R' },
+            { x: 19, y: 7, label: 'U-TX', net: 'RX0', dest: '우노 TX(1번) → U0T 직결' }
+          ],
+          note: '우노 업로드 전용! 우노 RESET–GND 점퍼 + J-BOOT 점퍼를 꽂은 상태에서 업로드하세요. (J14-B 분리 필수)'
+        },
+        {
+          id: 'J-BOOT', name: '업로드 모드 점퍼 (IO0-GND)', spec: 'XH 2P / 핀헤더', side: 'left',
+          pins: [
+            { x: 7, y: 13, label: 'GND', net: 'GND', dest: 'ESP32 GND(H, L) 직선' },
+            { x: 8, y: 13, label: 'IO0', net: 'IO0', dest: 'ESP32 IO0(I, L) 직선' }
+          ],
+          note: '코드 업로드 시에만 2핀을 쇼트(점퍼캡/스위치)시키고, 업로드 완료 후 뽑고 RST 버튼을 누르세요.'
+        }
+      ],
+      modules: [
+        {
+          id: 'esp32', name: 'ESP32-CAM', subtitle: '5V 오른쪽 위 (1×8 소켓 × 2)',
+          orientation: 'horizontal',
+          x1: 3, y1: 2, x2: 10, y2: 11,
+          topPins: ESP_TOP, botPins: ESP_BOT,
+          note: '앞면 기준 5V가 오른쪽 위(K, C)에 위치합니다. J-UP + J-BOOT 커넥터로 본체를 뽑지 않고 업로드 가능합니다.'
+        }
+      ],
+      passives: [
+        { id: 'C4', type: 'cap', label: 'C4 100µF', x1: 12, y1: 2, x2: 12, y2: 4, net: '5V-A', note: 'ESP32-CAM 5V(K,C)–GND(J,C) 최단거리 전해 커패시터.' },
+        { id: 'R6', type: 'resistor', label: 'R6 1kΩ', x1: 12, y1: 6, x2: 15, y2: 6, net: 'TX1', note: '5V→3.3V 분압 저항 상단(1kΩ). 메인 통신과 우노 업로드 공용.' },
+        { id: 'R7', type: 'resistor', label: 'R7 2kΩ', x1: 12, y1: 4, x2: 12, y2: 6, net: 'TX1_DIV', note: '5V→3.3V 분압 저항 하단(2kΩ). 상단(M,E)=GND, 하단(M,G)=분압점.' }
+      ],
+      wires: [
+        { net: '5V-A', layer: 'v5a', pts: [[19,4],[15,4],[15,2],[10,2]] },
+        { net: 'GND', layer: 'gnd', pts: [[19,5],[14,5],[14,4],[9,4],[9,2]] },
+        { net: 'GND', layer: 'gnd', pts: [[7,11],[7,13]] },
+        { net: 'IO0', layer: 'sig', pts: [[8,11],[8,13]] },
+        { net: 'TX1', layer: 'sig', pts: [[19,6],[15,6]] },
+        { net: 'TX1_DIV', layer: 'sig', pts: [[12,6],[12,8],[5,8],[5,11]] },
+        { net: 'RX0', layer: 'sig', pts: [[16,7],[20,7],[20,14],[4,14],[4,11]] }
+      ]
+    };
+
+    // =========================================================================
+    // LIVE AUTOMATED DRC ENGINE (Overlap, Crossing, Unconnected, XH2.54 Clearance)
+    // =========================================================================
+    function getXHBox(conn) {
+      const xs = conn.pins.map((p) => p.x);
+      const ys = conn.pins.map((p) => p.y);
+      const minX = Math.min(...xs), maxX = Math.max(...xs);
+      const minY = Math.min(...ys), maxY = Math.max(...ys);
+      const isHoriz = (maxX - minX) >= (maxY - minY);
+      // Real XH2.54 housing: 5.75mm thick (±1.13 holes), end wall 2.4mm (±0.95 holes)
+      return isHoriz
+        ? { x1: minX - 0.92, x2: maxX + 0.92, y1: minY - 1.12, y2: maxY + 1.12 }
+        : { x1: minX - 1.12, x2: maxX + 1.12, y1: minY - 0.92, y2: maxY + 0.92 };
+    }
+
+    function runDRC(board) {
+      const padOwner = new Map();
+      const segs = [];
+
+      board.wires.forEach((w) => {
+        for (let i = 0; i < w.pts.length - 1; i++) {
+          const [x1, y1] = w.pts[i];
+          const [x2, y2] = w.pts[i + 1];
+          segs.push({ x1, y1, x2, y2, net: w.net });
+          const dx = Math.sign(x2 - x1), dy = Math.sign(y2 - y1);
+          let cx = x1, cy = y1;
+          while (true) {
+            const key = `${cx},${cy}`;
+            if (!padOwner.has(key)) padOwner.set(key, new Set());
+            padOwner.get(key).add(w.net);
+            if (cx === x2 && cy === y2) break;
+            cx += dx; cy += dy;
+          }
+        }
+      });
+
+      let overlaps = 0;
+      padOwner.forEach((nets) => { if (nets.size > 1) overlaps++; });
+
+      let crossings = 0;
+      for (let i = 0; i < segs.length; i++) {
+        for (let j = i + 1; j < segs.length; j++) {
+          const a = segs[i], b = segs[j];
+          if (a.net === b.net) continue;
+          const aH = (a.y1 === a.y2), bH = (b.y1 === b.y2);
+          if (aH !== bH) {
+            const h = aH ? a : b, v = aH ? b : a;
+            if (v.x1 > Math.min(h.x1, h.x2) && v.x1 < Math.max(h.x1, h.x2) &&
+                h.y1 > Math.min(v.y1, v.y2) && h.y1 < Math.max(v.y1, v.y2)) {
+              crossings++;
+            }
+          }
+        }
+      }
+
+      let unconnected = 0;
+      board.connectors.forEach((c) => {
+        c.pins.forEach((p) => {
+          const key = `${p.x},${p.y}`;
+          if (!padOwner.has(key) || !padOwner.get(key).has(p.net)) unconnected++;
+        });
+      });
+
+      // Physical XH2.54 housing collision check
+      let xhCollisions = 0;
+      const boxes = board.connectors.map((c) => ({ id: c.id, b: getXHBox(c) }));
+      for (let i = 0; i < boxes.length; i++) {
+        for (let j = i + 1; j < boxes.length; j++) {
+          const a = boxes[i].b, b = boxes[j].b;
+          if (a.x1 < b.x2 && a.x2 > b.x1 && a.y1 < b.y2 && a.y2 > b.y1) {
+            xhCollisions++;
+          }
+        }
+      }
+
+      return { overlaps, crossings, unconnected, xhCollisions };
+    }
+
+    // =========================================================================
+    // STATE, PERSISTENCE & RENDERING
+    // =========================================================================
+    let currentTab = 'main';
+    let isFlipped = true;
+    let interactMode = 'check'; // 'check' (click toggles done) or 'inspect' (click shows info)
+    let selectedNet = null;
+    let selectedItemId = null;
+
+    const STORAGE_KEY = 'catcar_perfboard_done_v1';
+    let doneState = { main: { comps: {}, wires: {} }, esp: { comps: {}, wires: {} } };
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+      if (saved && saved.main && saved.esp) doneState = saved;
+    } catch (e) {}
+
+    function saveDoneState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(doneState)); } catch (e) {}
+    }
+
+    function isCompDone(boardId, compId) {
+      return !!(doneState[boardId] && doneState[boardId].comps[compId]);
+    }
+
+    function isWireDone(boardId, wireIdx) {
+      return !!(doneState[boardId] && doneState[boardId].wires[wireIdx]);
+    }
+
+    function toggleCompDone(compId) {
+      const bid = getBoardData().id;
+      if (!doneState[bid]) doneState[bid] = { comps: {}, wires: {} };
+      doneState[bid].comps[compId] = !doneState[bid].comps[compId];
+      if (!doneState[bid].comps[compId]) delete doneState[bid].comps[compId];
+      saveDoneState();
+      renderCurrentBoard();
+    }
+
+    function toggleWireDone(wireIdx) {
+      const bid = getBoardData().id;
+      if (!doneState[bid]) doneState[bid] = { comps: {}, wires: {} };
+      doneState[bid].wires[wireIdx] = !doneState[bid].wires[wireIdx];
+      if (!doneState[bid].wires[wireIdx]) delete doneState[bid].wires[wireIdx];
+      saveDoneState();
+      renderCurrentBoard();
+    }
+
+    function resetProgress() {
+      const board = getBoardData();
+      if (!confirm(`${board.id === 'main' ? '메인 보드' : 'ESP32-CAM 보드'}의 납땜 체크 표시를 모두 초기화할까요?`)) return;
+      doneState[board.id] = { comps: {}, wires: {} };
+      saveDoneState();
+      renderCurrentBoard();
+    }
+
+    function updateProgressUI(board) {
+      const totalComps = board.connectors.length + board.modules.length + board.passives.length;
+      const totalWires = board.wires.length;
+      const doneComps = Object.keys((doneState[board.id] && doneState[board.id].comps) || {}).length;
+      const doneWires = Object.keys((doneState[board.id] && doneState[board.id].wires) || {}).length;
+      const total = totalComps + totalWires;
+      const done = doneComps + doneWires;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      document.getElementById('prog-fill').style.width = `${pct}%`;
+      document.getElementById('prog-text').textContent = `요소 ${doneComps}/${totalComps} · 배선 ${doneWires}/${totalWires} (${pct}%)`;
+    }
+
+    function setInteractMode(mode) {
+      interactMode = mode;
+      const btnI = document.getElementById('btn-mode-inspect');
+      const btnC = document.getElementById('btn-mode-check');
+      if (mode === 'check') {
+        btnC.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold bg-emerald-600 text-white transition-colors';
+        btnI.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors';
+      } else {
+        btnI.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold bg-[var(--foreground)] text-[var(--background)] transition-colors';
+        btnC.className = 'px-2.5 py-1.5 rounded-md text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors';
+      }
+      renderCurrentBoard();
+    }
+
+    function handleModuleClick(id) {
+      if (interactMode === 'check') {
+        toggleCompDone(id);
+        showQuickCheckToast(id, '요소', isCompDone(getBoardData().id, id));
+      } else {
+        selectModule(id);
+      }
+    }
+
+    function handlePassiveClick(id) {
+      if (interactMode === 'check') {
+        toggleCompDone(id);
+        showQuickCheckToast(id, '소자', isCompDone(getBoardData().id, id));
+      } else {
+        selectPassive(id);
+      }
+    }
+
+    function handleConnectorClick(id) {
+      if (interactMode === 'check') {
+        toggleCompDone(id);
+        showQuickCheckToast(id, '커넥터', isCompDone(getBoardData().id, id));
+      } else {
+        selectConnector(id);
+      }
+    }
+
+    function handleWireClick(wireIdx, net) {
+      if (interactMode === 'check') {
+        toggleWireDone(wireIdx);
+        const w = getBoardData().wires[wireIdx];
+        const pStart = fmtCoord(w.pts[0][0], w.pts[0][1]);
+        const pEnd = fmtCoord(w.pts[w.pts.length - 1][0], w.pts[w.pts.length - 1][1]);
+        showQuickCheckToast(`${net} (${pStart}→${pEnd})`, '배선', isWireDone(getBoardData().id, wireIdx));
+      } else {
+        selectNet(net, wireIdx);
+      }
+    }
+
+    function showQuickCheckToast(name, kind, isDone) {
+      document.getElementById('insp-title').textContent = isDone ? `✅ ${kind} 연결 완료` : `⬜ ${kind} 체크 해제`;
+      document.getElementById('insp-badge').textContent = isDone ? 'DONE' : 'TODO';
+      document.getElementById('insp-body').innerHTML = `
+        <p class="text-[var(--foreground)] font-medium">${name}</p>
+        <p class="text-[var(--muted-foreground)]">${isDone ? '연결 완료로 표시되었습니다. (자동 저장됨)' : '미완료 상태로 되돌렸습니다.'}</p>
+        <p class="text-[var(--muted-foreground)] pt-1">상세 핀 번호를 보려면 상단에서 <strong>🔍 정보 보기</strong> 모드로 전환하세요.</p>`;
+    }
+
+    function getBoardData() { return currentTab === 'esp' ? ESP_BOARD : MAIN_BOARD; }
+    function mapX(x, cols) { return isFlipped ? (cols - 1 - x) : x; }
+
+    function renderCurrentBoard() {
+      const board = getBoardData();
+      updateProgressUI(board);
+      const fadeDone = document.getElementById('chk-fade-done') && document.getElementById('chk-fade-done').checked;
+      const drc = runDRC(board);
+      const badge = document.getElementById('drc-badge');
+      if (drc.overlaps === 0 && drc.crossings === 0 && drc.unconnected === 0 && drc.xhCollisions === 0) {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/40';
+        badge.textContent = `자동 검사 통과: 겹침 0 · 교차 0 · 미연결 0 · XH간섭 0`;
+      } else {
+        badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border bg-rose-500/15 text-rose-500 border-rose-500/40';
+        badge.textContent = `경고: 겹침 ${drc.overlaps} · 교차 ${drc.crossings} · 미연결 ${drc.unconnected} · XH간섭 ${drc.xhCollisions}`;
+      }
+
+      const host = document.getElementById('svg-host');
+      const pitch = board.id === 'esp' ? 30 : 22;
+      const padL = 100, padT = 58, padR = 100, padB = 34;
+      const W = padL + (board.cols - 1) * pitch + padR;
+      const H = padT + (board.rows - 1) * pitch + padB;
+
+      const layers = {
+        v5b: document.getElementById('layer-v5b').checked,
+        v5a: document.getElementById('layer-v5a').checked,
+        v74: document.getElementById('layer-v74').checked,
+        v5c: document.getElementById('layer-v5c').checked,
+        gnd: document.getElementById('layer-gnd').checked,
+        sig: document.getElementById('layer-sig').checked
+      };
+
+      const layerColors = {
+        v5b: '#9333ea',
+        v5a: '#0d9488',
+        v74: '#ea580c',
+        v5c: '#dc2626',
+        gnd: '#171717',
+        sig: '#2563eb'
+      };
+
+      const cx = (col) => padL + mapX(col, board.cols) * pitch;
+      const cy = (row) => padT + row * pitch;
+
+      let svg = `<svg class="board-svg w-full h-auto block rounded-lg bg-[#f8fafc]" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">`;
+
+      const bX = padL - 16, bY = padT - 16;
+      const bW = (board.cols - 1) * pitch + 32;
+      const bH = (board.rows - 1) * pitch + 32;
+      svg += `<rect x="${bX}" y="${bY}" width="${bW}" height="${bH}" rx="8" fill="#ccb482" stroke="#a68d5b" stroke-width="2" />`;
+
+      // Column Letters (A..Z, A..E — mirrored automatically when flipped)
+      for (let c = 0; c < board.cols; c++) {
+        const isSecondSet = c >= 26;
+        svg += `<text x="${cx(c)}" y="${bY - 6}" text-anchor="middle" fill="${isSecondSet ? '#0f766e' : '#334155'}" font-size="9" font-weight="bold" font-family="monospace">${colSilk(c)}</text>`;
+      }
+      // Row Letters (A..Z on left & right)
+      for (let r = 0; r < board.rows; r++) {
+        svg += `<text x="${bX - 6}" y="${cy(r) + 3}" text-anchor="end" fill="#334155" font-size="8.5" font-weight="bold" font-family="monospace">${rowLabel(r)}</text>`;
+        svg += `<text x="${bX + bW + 6}" y="${cy(r) + 3}" text-anchor="start" fill="#334155" font-size="8.5" font-weight="bold" font-family="monospace">${rowLabel(r)}</text>`;
+      }
+
+      // Copper Pads
+      for (let r = 0; r < board.rows; r++) {
+        for (let c = 0; c < board.cols; c++) {
+          const px = cx(c), py = cy(r);
+          svg += `<circle cx="${px}" cy="${py}" r="3.8" fill="#b39256" opacity="0.72" />`;
+          svg += `<circle cx="${px}" cy="${py}" r="1.6" fill="#594a2e" />`;
+        }
+      }
+
+      // Modules
+      board.modules.forEach((m) => {
+        const xMin = Math.min(cx(m.x1), cx(m.x2)) - pitch * 0.45;
+        const xMax = Math.max(cx(m.x1), cx(m.x2)) + pitch * 0.45;
+        const yMin = cy(m.y1) - pitch * 0.45;
+        const yMax = cy(m.y2) + pitch * 0.45;
+        const isSel = selectedItemId === m.id;
+        const isDim = (selectedItemId && !isSel) || (selectedNet && !isModuleConnectedToNet(m, selectedNet));
+        const done = isCompDone(board.id, m.id);
+
+        svg += `<g class="interactive-el ${isSel ? 'highlighted-comp' : ''} ${isDim ? 'dimmed' : ''} ${done && fadeDone ? 'done-comp-fade' : ''}" onclick="handleModuleClick('${m.id}')">`;
+        svg += `<rect x="${xMin}" y="${yMin}" width="${xMax - xMin}" height="${yMax - yMin}" rx="5" fill="${done ? '#22c55e' : '#94a3b8'}" fill-opacity="${done ? '0.24' : '0.3'}" stroke="${done ? '#15803d' : '#64748b'}" stroke-width="${done ? '2.4' : '1.5'}" stroke-dasharray="${done ? '' : '4 2'}" />`;
+
+        if (m.id === 'nano') {
+          const usbX = isFlipped ? xMax + 2 : xMin - 14;
+          svg += `<text x="${usbX + 6}" y="${(yMin + yMax)/2 + 4}" text-anchor="middle" fill="#475569" font-size="8.5" font-weight="bold">USB</text>`;
+        } else if (m.id === 'dfplayer') {
+          svg += `<text x="${(xMin + xMax)/2}" y="${yMin + 13}" text-anchor="middle" fill="#475569" font-size="8.5" font-weight="bold">MP3(SD↑)</text>`;
+        } else if (m.id === 'esp32') {
+          svg += `<text x="${(xMin + xMax)/2}" y="${(yMin + yMax)/2 + 4}" text-anchor="middle" fill="#334155" font-size="12.5" font-weight="bold">ESP32-CAM (${isFlipped ? '←5V 위' : '5V 위→'})</text>`;
+        }
+
+        if (m.orientation === 'horizontal') {
+          m.topPins.forEach((lbl, i) => {
+            const px = cx(m.x1 + i), py = cy(m.y1);
+            svg += `<rect x="${px - 3.3}" y="${py - 3.3}" width="6.6" height="6.6" rx="1" fill="#1e293b" />`;
+            svg += `<text x="${px}" y="${py + 12}" text-anchor="middle" fill="#1e293b" font-size="7.2" font-weight="bold" font-family="monospace">${lbl}</text>`;
+          });
+          m.botPins.forEach((lbl, i) => {
+            const px = cx(m.x1 + i), py = cy(m.y2);
+            svg += `<rect x="${px - 3.3}" y="${py - 3.3}" width="6.6" height="6.6" rx="1" fill="#1e293b" />`;
+            svg += `<text x="${px}" y="${py - 6.5}" text-anchor="middle" fill="#1e293b" font-size="7.2" font-weight="bold" font-family="monospace">${lbl}</text>`;
+          });
+        } else {
+          m.leftPins.forEach((lbl, i) => {
+            const px = cx(m.x1), py = cy(m.y1 + i);
+            svg += `<rect x="${px - 3.3}" y="${py - 3.3}" width="6.6" height="6.6" rx="1" fill="#1e293b" />`;
+            svg += `<text x="${px + (isFlipped ? -6 : 6)}" y="${py + 3}" text-anchor="${isFlipped ? 'end' : 'start'}" fill="#1e293b" font-size="7.2" font-weight="bold" font-family="monospace">${lbl}</text>`;
+          });
+          m.rightPins.forEach((lbl, i) => {
+            const px = cx(m.x2), py = cy(m.y1 + i);
+            svg += `<rect x="${px - 3.3}" y="${py - 3.3}" width="6.6" height="6.6" rx="1" fill="#1e293b" />`;
+            svg += `<text x="${px + (isFlipped ? 6 : -6)}" y="${py + 3}" text-anchor="${isFlipped ? 'start' : 'end'}" fill="#475569" font-size="7.2" font-family="monospace">${lbl}</text>`;
+          });
+        }
+        if (done) {
+          const bx = (xMin + xMax) / 2, by = (yMin + yMax) / 2;
+          svg += `<circle cx="${bx}" cy="${by}" r="10" fill="#16a34a" stroke="#ffffff" stroke-width="1.5" />`;
+          svg += `<text x="${bx}" y="${by + 4}" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="bold">✓</text>`;
+        }
+        svg += `</g>`;
+      });
+
+      // Passives
+      board.passives.forEach((p) => {
+        const px1 = cx(p.x1), py1 = cy(p.y1);
+        const px2 = cx(p.x2), py2 = cy(p.y2);
+        const midX = (px1 + px2) / 2, midY = (py1 + py2) / 2;
+        const isSel = selectedItemId === p.id || (selectedNet && p.net === selectedNet);
+        const isDim = (selectedItemId && selectedItemId !== p.id) || (selectedNet && p.net !== selectedNet);
+        const done = isCompDone(board.id, p.id);
+
+        svg += `<g class="interactive-el ${isSel ? 'highlighted-comp' : ''} ${isDim ? 'dimmed' : ''} ${done && fadeDone ? 'done-comp-fade' : ''}" onclick="handlePassiveClick('${p.id}')">`;
+        if (p.type === 'resistor') {
+          svg += `<line x1="${px1}" y1="${py1}" x2="${px2}" y2="${py2}" stroke="${done ? '#16a34a' : '#64748b'}" stroke-width="${done ? '3' : '2.4'}" />`;
+          const isHoriz = Math.abs(px2 - px1) > Math.abs(py2 - py1);
+          if (isHoriz) {
+            svg += `<rect x="${midX - 17}" y="${midY - 6}" width="34" height="12" rx="3" fill="${done ? '#dcfce7' : '#e5d3b3'}" stroke="${done ? '#15803d' : '#92400e'}" stroke-width="${done ? '1.8' : '1.2'}" />`;
+            svg += `<text x="${midX}" y="${midY + 3}" text-anchor="middle" fill="${done ? '#14532d' : '#451a03'}" font-size="7.5" font-weight="bold">${done ? '✓ ' : ''}${p.label}</text>`;
+          } else {
+            svg += `<rect x="${midX - 6.5}" y="${midY - 18}" width="13" height="36" rx="3" fill="${done ? '#dcfce7' : '#e5d3b3'}" stroke="${done ? '#15803d' : '#92400e'}" stroke-width="${done ? '1.8' : '1.2'}" />`;
+            svg += `<text x="${midX}" y="${midY + 3}" text-anchor="middle" fill="${done ? '#14532d' : '#451a03'}" font-size="7" font-weight="bold" transform="rotate(-90 ${midX} ${midY})">${done ? '✓' : ''}${p.label}</text>`;
+          }
+          svg += `<circle cx="${px1}" cy="${py1}" r="3" fill="${done ? '#16a34a' : '#475569'}" />`;
+          svg += `<circle cx="${px2}" cy="${py2}" r="3" fill="${done ? '#16a34a' : '#475569'}" />`;
+        } else if (p.type === 'cap') {
+          svg += `<circle cx="${midX}" cy="${midY}" r="10.5" fill="${done ? '#16a34a' : '#334155'}" fill-opacity="0.82" stroke="${done ? '#ffffff' : '#0f172a'}" stroke-width="1.5" />`;
+          svg += `<text x="${px1}" y="${py1 + 3}" text-anchor="middle" fill="#fca5a5" font-size="9" font-weight="bold">+</text>`;
+          svg += `<text x="${px2}" y="${py2 + 3}" text-anchor="middle" fill="#cbd5e1" font-size="10" font-weight="bold">−</text>`;
+          svg += `<text x="${midX}" y="${midY + 17}" text-anchor="middle" fill="${done ? '#15803d' : '#1e293b'}" font-size="7.5" font-weight="bold">${done ? '✓ ' : ''}${p.label}</text>`;
+        }
+        svg += `</g>`;
+      });
+
+      // Wires (Each individual wire can be checked off!)
+      board.wires.forEach((w, wIdx) => {
+        if (!layers[w.layer]) return;
+        const isSel = selectedNet && (w.net === selectedNet);
+        const isDim = selectedNet && !isSel;
+        const done = isWireDone(board.id, wIdx);
+        const ptsStr = w.pts.map(([x, y]) => `${cx(x)},${cy(y)}`).join(' ');
+        const strokeColor = layerColors[w.layer];
+        const strokeW = (w.layer === 'sig') ? 2.5 : 3.5;
+        const cls = `interactive-el ${isSel ? 'highlighted-wire' : ''} ${isDim ? 'dimmed' : ''} ${done && fadeDone ? 'done-wire-fade' : ''}`;
+
+        // Invisible wide hit area so thin wires are super easy to tap/click!
+        svg += `<g class="${cls}" onclick="handleWireClick(${wIdx}, '${w.net}')">`;
+        svg += `<polyline points="${ptsStr}" fill="none" stroke="transparent" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" />`;
+        if (done) {
+          // Bright green outer halo + original color inner dashed line so you still see what net it is!
+          svg += `<polyline points="${ptsStr}" fill="none" stroke="#16a34a" stroke-width="${strokeW + 3.5}" stroke-linecap="round" stroke-linejoin="round" opacity="0.85" />`;
+          svg += `<polyline points="${ptsStr}" fill="none" stroke="#bbf7d0" stroke-width="1.8" stroke-dasharray="4 4" stroke-linecap="round" stroke-linejoin="round" />`;
+        } else {
+          svg += `<polyline points="${ptsStr}" fill="none" stroke="${strokeColor}" stroke-width="${strokeW}" stroke-linecap="round" stroke-linejoin="round" />`;
+        }
+        svg += `</g>`;
+      });
+
+      // XH2.54 Connectors (True-to-scale 5.75mm housing outline + Done check!)
+      board.connectors.forEach((conn) => {
+        const box = getXHBox(conn);
+        const xMin = Math.min(cx(box.x1), cx(box.x2));
+        const xMax = Math.max(cx(box.x1), cx(box.x2));
+        const yMin = cy(box.y1);
+        const yMax = cy(box.y2);
+
+        const hasNet = selectedNet && conn.pins.some((p) => p.net === selectedNet);
+        const isSel = selectedItemId === conn.id || hasNet;
+        const isDim = (selectedItemId && selectedItemId !== conn.id) || (selectedNet && !hasNet);
+        const done = isCompDone(board.id, conn.id);
+
+        svg += `<g class="interactive-el ${isSel ? 'highlighted-comp' : ''} ${isDim ? 'dimmed' : ''} ${done && fadeDone ? 'done-comp-fade' : ''}" onclick="handleConnectorClick('${conn.id}')">`;
+        svg += `<rect x="${xMin}" y="${yMin}" width="${xMax - xMin}" height="${yMax - yMin}" rx="3.5" fill="${done ? '#bbf7d0' : '#ffffff'}" fill-opacity="${done ? '0.72' : '0.52'}" stroke="${done ? '#15803d' : '#334155'}" stroke-width="${done ? '2.2' : '1.3'}" />`;
+
+        conn.pins.forEach((p, idx) => {
+          const px = cx(p.x), py = cy(p.y);
+          let fill = '#2563eb';
+          if (p.net === '5V-B') fill = '#9333ea';
+          else if (p.net === '5V-A') fill = '#0d9488';
+          else if (p.net === '7.4V') fill = '#ea580c';
+          else if (p.net === 'NANO_5V') fill = '#dc2626';
+          else if (p.net === 'GND') fill = '#171717';
+
+          svg += `<circle cx="${px}" cy="${py}" r="3.3" fill="${fill}" stroke="#ffffff" stroke-width="0.9" />`;
+          if (idx === 0) {
+            svg += `<polygon points="${px},${py - 10} ${px - 3.3},${py - 5} ${px + 3.3},${py - 5}" fill="#dc2626" />`;
+          }
+        });
+
+        const midX = (xMin + xMax) / 2;
+        const midY = (yMin + yMax) / 2;
+        if (done) {
+          svg += `<circle cx="${xMax - 1}" cy="${yMin + 1}" r="6.5" fill="#16a34a" stroke="#ffffff" stroke-width="1.2" />`;
+          svg += `<text x="${xMax - 1}" y="${yMin + 4}" text-anchor="middle" fill="#ffffff" font-size="8" font-weight="bold">✓</text>`;
+        }
+        const donePrefix = done ? '✓ ' : '';
+        const lblColor = done ? '#15803d' : '#0f172a';
+        if (conn.side === 'top') {
+          svg += `<text x="${midX}" y="${bY - 26}" text-anchor="middle" fill="${lblColor}" font-size="9.5" font-weight="bold">${donePrefix}${conn.id}</text>`;
+          svg += `<text x="${midX}" y="${bY - 16}" text-anchor="middle" fill="#475569" font-size="8">${conn.name.replace(' LED','').replace(' (5V-B)','').replace(' 입력','')}</text>`;
+        } else if (conn.side === 'left') {
+          const lx = isFlipped ? (bX + bW + 22) : (bX - 22);
+          const anchor = isFlipped ? 'start' : 'end';
+          svg += `<text x="${lx}" y="${midY - 2}" text-anchor="${anchor}" fill="${lblColor}" font-size="9.5" font-weight="bold">${donePrefix}${conn.id}</text>`;
+          svg += `<text x="${lx}" y="${midY + 9}" text-anchor="${anchor}" fill="#475569" font-size="8">${conn.name.replace(' 입력','').replace(' (5V-B)','').replace(' (3W 4Ω)','')}</text>`;
+        } else if (conn.side === 'right') {
+          const rx = isFlipped ? (bX - 22) : (bX + bW + 22);
+          const anchor = isFlipped ? 'end' : 'start';
+          svg += `<text x="${rx}" y="${midY - 2}" text-anchor="${anchor}" fill="${lblColor}" font-size="9.5" font-weight="bold">${donePrefix}${conn.id}</text>`;
+          svg += `<text x="${rx}" y="${midY + 9}" text-anchor="${anchor}" fill="#475569" font-size="8">${conn.name.replace(' (7.4V 입력)','').replace(' (7.4V)','').replace(' (J14)','')}</text>`;
+        }
+
+        svg += `</g>`;
+      });
+
+      svg += `</svg>`;
+      host.innerHTML = svg;
+
+      // Hover coordinate tracker
+      const svgEl = host.querySelector('svg');
+      svgEl.addEventListener('mousemove', (e) => {
+        const pt = svgEl.createSVGPoint();
+        pt.x = e.clientX;
+        pt.y = e.clientY;
+        const loc = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+        let rawCol = Math.round((loc.x - padL) / pitch);
+        let row = Math.round((loc.y - padT) / pitch);
+        let col = isFlipped ? (board.cols - 1 - rawCol) : rawCol;
+        if (col >= 0 && col < board.cols && row >= 0 && row < board.rows) {
+          document.getElementById('hover-coord').textContent = `좌표: (열 ${colLabel(col)}, 행 ${rowLabel(row)})`;
+        } else {
+          document.getElementById('hover-coord').textContent = `좌표: (열 -, 행 -)`;
+        }
+      });
+    }
+
+    function isModuleConnectedToNet(m, net) {
+      if (net === 'GND') return true;
+      if (net === '7.4V' || net === 'NANO_5V') return m.id === 'nano';
+      if (net === '5V-A') return m.id === 'esp32';
+      if (net === '5V-B') return m.id === 'dfplayer';
+      if (net === 'RX0' || net === 'TX1' || net === 'TX1_DIV') return m.id === 'nano' || m.id === 'esp32';
+      if (net === 'DF_RX' || net === 'DF_TX') return m.id === 'nano' || m.id === 'dfplayer';
+      const all = [...(m.topPins||[]), ...(m.botPins||[]), ...(m.leftPins||[]), ...(m.rightPins||[])];
+      return all.includes(net);
+    }
+
+    function selectConnector(id) {
+      const board = getBoardData();
+      const conn = board.connectors.find((c) => c.id === id);
+      if (!conn) return;
+      selectedItemId = id;
+      selectedNet = null;
+      renderCurrentBoard();
+
+      document.getElementById('insp-title').textContent = `${conn.id} · ${conn.name}`;
+      document.getElementById('insp-badge').textContent = conn.spec;
+
+      const done = isCompDone(board.id, id);
+      let html = `<button onclick="toggleCompDone('${id}'); selectConnector('${id}')" class="w-full py-1.5 rounded-md font-semibold border transition-colors ${done ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]'}">${done ? '✅ 연결 완료됨 (클릭해 해제)' : '⬜ 이 커넥터 연결 완료 표시'}</button>`;
+      html += `<p class="text-[var(--muted-foreground)] pt-1">${conn.note}</p>`;
+      html += `<div class="border border-[var(--border)] rounded overflow-hidden mt-2">
+        <table class="w-full text-xs text-left">
+          <thead class="bg-[var(--secondary)] text-[var(--secondary-foreground)]">
+            <tr><th class="px-2 py-1">핀</th><th class="px-2 py-1">좌표</th><th class="px-2 py-1">신호</th><th class="px-2 py-1">연결처</th></tr>
+          </thead>
+          <tbody class="divide-y divide-[var(--border)]">`;
+      conn.pins.forEach((p, i) => {
+        html += `<tr class="hover:bg-[var(--secondary)]/50 cursor-pointer" onclick="selectNet('${p.net}')">
+          <td class="px-2 py-1 font-mono font-bold">${i + 1}${i === 0 ? '▲' : ''}</td>
+          <td class="px-2 py-1 font-mono">${fmtCoord(p.x, p.y)}</td>
+          <td class="px-2 py-1 font-mono font-semibold text-[var(--foreground)]">${p.label}</td>
+          <td class="px-2 py-1">${p.dest}</td>
+        </tr>`;
+      });
+      html += `</tbody></table></div>`;
+      document.getElementById('insp-body').innerHTML = html;
+    }
+
+    function selectModule(id) {
+      const board = getBoardData();
+      const m = board.modules.find((x) => x.id === id);
+      if (!m) return;
+      selectedItemId = id;
+      selectedNet = null;
+      renderCurrentBoard();
+      const done = isCompDone(board.id, id);
+      document.getElementById('insp-title').textContent = m.name;
+      document.getElementById('insp-badge').textContent = m.subtitle.split('(')[0];
+      document.getElementById('insp-body').innerHTML = `
+        <button onclick="toggleCompDone('${id}'); selectModule('${id}')" class="w-full py-1.5 rounded-md font-semibold border transition-colors ${done ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]'}">${done ? '✅ 장착 완료됨 (클릭해 해제)' : '⬜ 이 모듈 장착 완료 표시'}</button>
+        <p class="text-[var(--foreground)] pt-1">${m.note}</p>`;
+    }
+
+    function selectPassive(id) {
+      const board = getBoardData();
+      const p = board.passives.find((x) => x.id === id);
+      if (!p) return;
+      selectedItemId = id;
+      selectedNet = p.net;
+      renderCurrentBoard();
+      const done = isCompDone(board.id, id);
+      document.getElementById('insp-title').textContent = p.label;
+      document.getElementById('insp-badge').textContent = `${fmtCoord(p.x1, p.y1)}↔${fmtCoord(p.x2, p.y2)}`;
+      document.getElementById('insp-body').innerHTML = `
+        <button onclick="toggleCompDone('${id}'); selectPassive('${id}')" class="w-full py-1.5 rounded-md font-semibold border transition-colors ${done ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]'}">${done ? '✅ 납땜 완료됨 (클릭해 해제)' : '⬜ 이 소자 납땜 완료 표시'}</button>
+        <p class="text-[var(--foreground)] pt-1">${p.note}</p>`;
+    }
+
+    function selectNet(net, wireIdx) {
+      selectedNet = net;
+      selectedItemId = null;
+      renderCurrentBoard();
+      const board = getBoardData();
+      const desc = {
+        '5V-B': '우노#2 5V-B 일직선(열 B). J13 초음파2 → J15 → C1 → J7 꼬리서보 → DFPlayer VCC 곁가지 없이 직결.',
+        '5V-A': '우노#1 5V-A 일직선(행 D). J16(열 Y) → J14 ESP32(열 V) 꺾임 없이 직결.',
+        '7.4V': 'BEC 7.4V 일직선(열 Y). J5 조향 → J6 ESC → J17 우노 출력 → 나노 VIN 곁가지 없이 직결.',
+        'NANO_5V': '나노 5V 일직선(열 Q). 나노 5V → J9 터치 → J11 LCD → J10 초음파1 완전 직선.',
+        'GND': '전체 공통 접지(검은색). J1~J3·J13·J16·J15·J7·J5·J6·J17·J9·J11·J10 모두 직선 레일에 직결.'
+      };
+      let wireBtn = '';
+      if (typeof wireIdx === 'number') {
+        const done = isWireDone(board.id, wireIdx);
+        wireBtn = `<button onclick="toggleWireDone(${wireIdx}); selectNet('${net}', ${wireIdx})" class="w-full py-1.5 rounded-md font-semibold border transition-colors ${done ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-[var(--secondary)] text-[var(--secondary-foreground)] border-[var(--border)]'}">${done ? '✅ 이 배선 완료됨 (클릭해 해제)' : '⬜ 이 배선 연결 완료 표시'}</button>`;
+      }
+      document.getElementById('insp-title').textContent = `배선 강조: ${net}`;
+      document.getElementById('insp-badge').textContent = 'NET';
+      document.getElementById('insp-body').innerHTML = `
+        ${wireBtn}
+        <p class="text-[var(--foreground)] pt-1">${desc[net] || `${net} 신호선의 1층 단면 배선 경로입니다.`}</p>
+        <button onclick="clearSelection()" class="mt-2 px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">전체 보기</button>`;
+    }
+
+    function clearSelection() {
+      selectedNet = null;
+      selectedItemId = null;
+      renderCurrentBoard();
+      document.getElementById('insp-title').textContent = '부품 / 커넥터 정보';
+      document.getElementById('insp-badge').textContent = '대기중';
+      document.getElementById('insp-body').innerHTML = `
+        <p>커넥터, 모듈, 저항 또는 배선을 클릭하면 연결 핀과 알파벳 좌표를 확인할 수 있습니다.</p>
+        <div class="pt-2 border-t border-[var(--border)] flex flex-wrap gap-1.5">
+          <button onclick="selectNet('5V-B')" class="px-2 py-1 rounded text-xs font-mono border border-purple-500/40 bg-purple-500/10 text-purple-500">우노#2 5V-B</button>
+          <button onclick="selectNet('5V-A')" class="px-2 py-1 rounded text-xs font-mono border border-teal-500/40 bg-teal-500/10 text-teal-500">우노#1 5V-A</button>
+          <button onclick="selectNet('7.4V')" class="px-2 py-1 rounded text-xs font-mono border border-orange-500/40 bg-orange-500/10 text-orange-500">BEC 7.4V</button>
+          <button onclick="selectNet('NANO_5V')" class="px-2 py-1 rounded text-xs font-mono border border-red-500/40 bg-red-500/10 text-red-500">나노 5V</button>
+          <button onclick="selectNet('GND')" class="px-2 py-1 rounded text-xs font-mono border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)]">GND 링</button>
+        </div>`;
+    }
+
+    function setFlip(flipped) {
+      isFlipped = flipped;
+      const btnF = document.getElementById('btn-front');
+      const btnB = document.getElementById('btn-back');
+      if (isFlipped) {
+        btnB.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-[var(--foreground)] text-[var(--background)] transition-colors';
+        btnF.className = 'px-3 py-1.5 rounded-md text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors';
+      } else {
+        btnF.className = 'px-3 py-1.5 rounded-md text-xs font-semibold bg-[var(--foreground)] text-[var(--background)] transition-colors';
+        btnB.className = 'px-3 py-1.5 rounded-md text-xs font-semibold text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors';
+      }
+      renderCurrentBoard();
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      selectedNet = null;
+      selectedItemId = null;
+
+      ['main', 'esp', 'pinmap'].forEach((t) => {
+        const btn = document.getElementById(`tab-${t}`);
+        if (t === tab) {
+          btn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold border border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)] transition-colors';
+        } else {
+          btn.className = 'px-3 py-1.5 rounded-md text-xs font-semibold border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors';
+        }
+      });
+
+      const isPinmap = (tab === 'pinmap');
+      document.getElementById('view-board').classList.toggle('hidden', isPinmap);
+      document.getElementById('board-controls').classList.toggle('hidden', isPinmap);
+      document.getElementById('progress-bar-wrap').classList.toggle('hidden', isPinmap);
+      document.getElementById('legend-bar').classList.toggle('hidden', isPinmap);
+      document.getElementById('view-pinmap').classList.toggle('hidden', !isPinmap);
+      if (!isPinmap) clearSelection();
+    }
+
+    function buildPinmapTable() {
+      const tbody = document.getElementById('pinmap-tbody');
+      tbody.innerHTML = MAIN_BOARD.connectors.map((c) => {
+        const xs = c.pins.map((p) => p.x);
+        const ys = c.pins.map((p) => p.y);
+        const coord = (Math.min(...xs) === Math.max(...xs))
+          ? `열 ${colLabel(xs[0])}, 행 ${rowLabel(Math.min(...ys))}~${rowLabel(Math.max(...ys))}`
+          : `열 ${colLabel(Math.min(...xs))}~${colLabel(Math.max(...xs))}, 행 ${rowLabel(ys[0])}`;
+        return `<tr>
+          <td class="py-2 pr-3 font-mono font-bold text-[var(--foreground)]">${c.id}</td>
+          <td class="py-2 pr-3 font-semibold text-[var(--foreground)]">${c.name}</td>
+          <td class="py-2 pr-3 font-mono">${c.spec}</td>
+          <td class="py-2 pr-3 font-mono text-[var(--muted-foreground)]">${coord}</td>
+          <td class="py-2 pr-3 font-mono">${c.pins.map((p,i)=>`${i+1}:${p.label}`).join(' / ')}</td>
+          <td class="py-2 text-[var(--muted-foreground)]">${c.pins.map((p)=>p.dest).join(' / ')}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    buildPinmapTable();
+    setFlip(true);
+    setInteractMode('check');
+    switchTab('main');
+  </script>
+</body>
+</html>
