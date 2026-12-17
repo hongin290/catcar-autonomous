@@ -18,6 +18,30 @@
       "10_설정_핸들_사운드.png"
     ]
   },
+  "modeling_3d_process": {
+    "final_version": "mini_catbus_v10 (frontSR04)",
+    "final_dimensions_mm": { "length": 380, "width": 205, "height": 147, "wheelbase": 258, "arduino_clearance": 30 },
+    "tools_used": ["iPhone 3D Scan", "Python (trimesh, manifold3d)", "Blender", "Cura 5.11 CLI (CuraEngine)", "MakerBot Print"],
+    "iterations_count": "v1 ~ v10 (총 36개 STL 생성)",
+    "steps": [
+      "1. 아이폰 3D 스캔으로 하부 섀시 도면화 및 자 실측 보정(휠베이스 260mm -> 258mm, +30mm 아두이노 높이 확보)",
+      "2. 1차 BMW E24 테스트 후 '미니쿠퍼 x 토토로 고양이 버스(mini_catbus)' 최종 컨셉 확정",
+      "3. 부품 컷아웃 가공(v1~v6): 내부 나사 기둥 3개 제거, 전면 16x2 LCD & 전방 HC-SR04, 후면 Ø6mm LED 2구·후방 HC-SR04·SG90/SG180 꼬리 마운트, TTP223 터치 홀, 귀(ears_x2) 분리",
+      "4. 하체 스캔 163,247 포인트 클라우드 + LCD + 초음파 PCB 결합 간섭 검사 및 비율 최적화(v7~v10: 380x205x147mm)",
+      "5. 다중 프린터 분할(Z18 통짜 / Replicator+ / Sketch Sprint 220mm³) 및 절단면 Ø2.1mm 필라멘트 조립 핀홀 6개 설계",
+      "6. 트리 서포트 보강(기둥 Ø4->5.6mm, 150mm↑ Ø7mm, 바닥 발 Ø10mm, 총 455g / 42.3h) 및 4GB FAT32(MBR) USB 무결성 검증 후 출력"
+    ],
+    "repo_files": [
+      "modeling/stl/mini_catbus_v10_frontSR04_assembled.stl",
+      "modeling/stl/catbus_v10_frontSR04_assembly.glb",
+      "modeling/stl/Z18_catbus_v10_frontSR04_onepiece_tree.stl",
+      "modeling/stl/ReplicatorPlus_catbus_v10_frontSR04_front.stl",
+      "modeling/stl/ReplicatorPlus_catbus_v10_rear_A_middle_standing.stl",
+      "modeling/stl/ReplicatorPlus_catbus_v10_rear_B_tail_standing.stl",
+      "modeling/stl/SketchSprint_catbus_v10_rear.stl",
+      "modeling/stl/ears_x2_any_printer.stl"
+    ]
+  },
   "hardware_build_evolution": {
     "exterior_shell_steps": [
       "1. 3D 모델링: 귀, 눈, 전면 LCD 입모양 그릴 및 초음파 마운트 설계",
