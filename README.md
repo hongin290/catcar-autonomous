@@ -1,6 +1,6 @@
 # 🐱 냥냥 달리는 고양이 자동차 (CatCar Autonomous)
 
-> **창의설계입문 RC카 프로젝트 — 팀 냥발자들**
+> **인천대학교 임베디드시스템공학과 — [INU RC카 설계 경진대회](https://ideaboom.net/competition/comp-summary/view?comp_seq=122) 출품작 (팀 냥발자들)**
 >
 > **팀원**: 윤나혁 · 고동현 · 김주호 · 박민준 · 박강민 · 김보현 · 최보희 · 최홍인
 
@@ -10,7 +10,7 @@
 ![UI](https://img.shields.io/badge/Cockpit-Swift%20WKWebView%20%2B%20Canvas-F59E0B?style=flat-square)
 ![Tests](https://img.shields.io/badge/Unit%20Tests-10%2F10%20Passed-22C55E?style=flat-square)
 
-**RC카에 소리·표정·꼬리를 더해 반응하는 고양이 자동차**를 1차로 제작하고, 이후 **2차 고도화 단계에서 2차 PCB(v5) 재제작 · ESP32-CAM Wi-Fi 영상 스트리밍 · 표지판 속도 인식 & 장애물 회피 AI 자율주행 · macOS 디지털 계기판 앱**까지 통합 완성한 프로젝트입니다.
+**Thrustmaster T98 Ferrari 296 GTB 레이싱 휠**로 제어하는 RC카에 **소리·표정·꼬리로 반응하는 고양이 외관과 감성 인터랙션**을 1차로 구현하고, 이후 **2차 고도화 단계에서 2차 PCB(v5) 재제작 · ESP32-CAM Wi-Fi 영상 스트리밍 · 표지판 속도 인식 & 장애물 회피 AI 자율주행 · macOS 디지털 계기판 앱**까지 통합 완성한 프로젝트입니다.
 
 | 완성 실물 외관 (앞 · 뒤 & 꼬리) | 전면 16×2 LCD 고양이 입모양 3종 |
 | :---: | :---: |
@@ -39,20 +39,33 @@
 ---
 
 ## 목차
-1. [핵심 구현 기능](#1-핵심-구현-기능)
+1. [경진대회 요구사항 달성 현황 및 핵심 기능](#1-경진대회-요구사항-달성-현황-및-핵심-기능)
 2. [소프트웨어 동작 원리](#2-소프트웨어-동작-원리)
 3. [디지털 계기판 & 소프트웨어 작동 화면](#3-디지털-계기판--소프트웨어-작동-화면)
 4. [하드웨어 구성 · PCB 제작기 · 3D 쉘 모델링](#4-하드웨어-구성--pcb-제작기--3d-쉘-모델링)
 5. [주요 트러블슈팅 요약](#5-주요-트러블슈팅-요약)
-6. [저장소 구조 · 실행 방법 · 발표 자료](#6-저장소-구조--실행-방법--발표-자료)
+6. [저장소 구조 · 실행 방법 · 경진대회 제출 산출물](#6-저장소-구조--실행-방법--경진대회-제출-산출물)
 
 ---
 
-## 1. 핵심 구현 기능
+## 1. 경진대회 요구사항 달성 현황 및 핵심 기능
 
-- **기본 주행 (4종)**: T98 레이싱 휠(`IOKit.hid` 50Hz) 연동 · 3단 변속 및 후진(`R ↔ N ↔ 1 ↔ 2 ↔ 3`) · 좌/우 깜빡이 LED · 브레이크등 LED
-- **고양이 감성 & 안전 (6종)**: 13종 고양이/경고 MP3 효과음(차체 + 맥북 스피커 동시 지원) · 전면 LCD 고양이 입모양 3종(평소 살짝 웃음 / 쓰다듬기 활짝 웃음 / 경적·장애물 송곳니 화난 입) · 꼬리 서보 반응 · 전방 크루즈/긴급제동 · 후방 거리별 경고음/후진 차단 · 양모펠트 고양이 외관
-- **2차 AI 자율주행 & 계기판**: ESP32-CAM Wi-Fi 실시간 영상 · 속도 표지판(`10~100`) 인식 자동 속도 제어 · `YOLOv8n` + 바닥 윤곽 + 초음파 3중 융합 장애물 회피 · 카메라 `90°` 원클릭 회전 · 차량 없이 테스트 가능한 2.5D 가상 도로 데모 & 키보드 주행
+### 필수 최소 조건 (6/6 달성 — T98 Ferrari 296 GTB 연동)
+| 번호 | 경진대회 필수 조건 | 구현 여부 | 구현 내용 |
+| :---: | :--- | :---: | :--- |
+| **1** | 가속 페달 — 속도 제어 | ✅ | T98 가속 페달 비례 출력 제어 + 부드러운 램프 가속 |
+| **2** | 브레이크 페달 — 감속 및 정지 | ✅ | 브레이크 페달 즉시 감속·정지 (자율주행 중 밟으면 즉시 수동 복귀) |
+| **3** | 최소 3단계 변속 | ✅ | **3단 전진(`1·2·3단`) + 중립(`N`) + 후진(`R`)** 5모드 변속 구현 |
+| **4** | 방향 지시등 구현 | ✅ | 좌·우 조향 및 깜빡이 연동 LED 점멸 + 계기판 실시간 표시 |
+| **5** | 후방 브레이크 등 구현 | ✅ | 브레이크·장애물 정지·크루즈 정지 시 후방 브레이크등 LED 점등 |
+| **6** | 창의적인 외관 디자인 | ✅ | 3D 스캔·`v1→v10` 맞춤 모델링·3D 프린팅 + 양모펠트·클레이 마감 고양이 버스 외관 |
+
+### 자유 추가 구현 (경진대회 예시 + 자체 고도화)
+- **후방 센서 & 전방 안전 보조 *(예시 1 확장)***: 후진(`R`) 시 후방 초음파 거리별 3단계 경고음 및 `15cm` 후진 차단 + 전방 초음파 크루즈 감속 및 `20cm` 긴급제동
+- **고양이 효과음 & 경적음 *(예시 3·4 확장)***: 13종 고양이 울음·골골송·경적·경고 MP3 (차체 `DFPlayer` + 맥북 `CoreAudio` 동시 지원)
+- **고양이 감정 상호작용**: 전면 `16×2 LCD` 커스텀 입모양 3종(살짝 웃음 / 활짝 웃음 / 송곳니 화난 입) · 후면 꼬리 서보 · 정전식 터치(`TTP223B`) 쓰다듬기 반응
+- **ESP32-CAM Wi-Fi & AI 자율주행**: 실시간 무선 영상(`90°` 회전 지원) · 속도 표지판(`10~100`) 인식 자동 속도 제어 · `YOLOv8n` + 바닥 윤곽 + 초음파 장애물 회피 주행
+- **macOS 디지털 계기판 앱**: 실시간 속도·기어·센서 HUD + 차량 없이 검증 가능한 2.5D 가상 도로 데모 & 키보드 주행
 
 ---
 
@@ -249,7 +262,7 @@ CatCar는 주행 진동·발열·전원 노이즈를 분리하고 정비성을 �
 
 ---
 
-## 6. 저장소 구조 · 실행 방법 · 발표 자료
+## 6. 저장소 구조 · 실행 방법 · 경진대회 제출 산출물
 
 ```text
 catcar_autonomous/
@@ -274,8 +287,9 @@ bash setup_mac.sh                          # Python 가상환경 & 의존성 설
 - **실차 연결**: 맥북 Wi-Fi에서 **`CatCar-ESP32`** (비밀번호 없음)에 연결하면 카메라와 제어가 자동 연동됩니다.
 - **차량 없이 체험**: 하단 **`데모 모드`** 또는 **`키보드 주행`**으로 표지판 인식·장애물 회피 자율주행을 바로 테스트할 수 있습니다.
 
-### 발표 자료 및 참고 문서
-- 🧊 3D 쉘 모델링 최종 파일 (`v10` STL / GLB): [modeling/README.md](modeling/README.md)
-- 📐 인터랙티브 만능기판 설계도: [docs/hardware/perfboard_layout.html](docs/hardware/perfboard_layout.html)
-- 📊 1차 프로젝트 발표 슬라이드 원본: [docs/presentation/catcar_presentation.pptx](docs/presentation/catcar_presentation.pptx)
-- 🧾 소프트웨어 · 발표 상세 JSON: [catcar_software_summary.json](docs/presentation/catcar_software_summary.json) · [catcar_presentation_data.json](docs/presentation/catcar_presentation_data.json)
+### 경진대회 제출 산출물 바로가기
+- 📊 **발표 슬라이드**: [docs/presentation/catcar_presentation.pptx](docs/presentation/catcar_presentation.pptx) · [발표 정리 JSON](docs/presentation/catcar_presentation_data.json)
+- 📺 **데모 동영상 (YouTube)**: [상단 시연 영상 섹션](#--시연-영상-youtube) *(링크 연결 예정)*
+- 🧊 **3D 외관 설계 파일 (`v10` STL / GLB)**: [modeling/README.md](modeling/README.md)
+- 📐 **회로 · PCB 설계도 & 재료 목록(BOM)**: [docs/hardware/perfboard_layout.html](docs/hardware/perfboard_layout.html) · [4-1. 하드웨어 부품 구성](#4-1-차체-구조-및-주요-하드웨어-부품-구성)
+- 🧾 **소프트웨어 상세 명세 JSON**: [docs/presentation/catcar_software_summary.json](docs/presentation/catcar_software_summary.json)
