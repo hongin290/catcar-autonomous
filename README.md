@@ -10,11 +10,31 @@
 ![UI](https://img.shields.io/badge/Cockpit-Swift%20WKWebView%20%2B%20Canvas-F59E0B?style=flat-square)
 ![Tests](https://img.shields.io/badge/Unit%20Tests-10%2F10%20Passed-22C55E?style=flat-square)
 
-**RC카에 소리·표정·꼬리를 더해 반응하는 고양이 자동차**를 제작하고, 여기에 **ESP32-CAM Wi-Fi 실시간 영상 스트리밍**, **표지판 속도 인식 & 장애물 회피 AI 자율주행**, **자동차 디지털 계기판 macOS 앱**까지 통합 구현한 프로젝트입니다.
+**RC카에 소리·표정·꼬리를 더해 반응하는 고양이 자동차**를 1차로 제작하고, 이후 **2차 고도화 단계에서 2차 PCB(v5) 재제작 · ESP32-CAM Wi-Fi 영상 스트리밍 · 표지판 속도 인식 & 장애물 회피 AI 자율주행 · macOS 디지털 계기판 앱**까지 통합 완성한 프로젝트입니다.
 
-| 표지판 속도 인식 자율주행 | 전방 5구역 장애물 회피 주행 |
+| 완성 실물 외관 (앞 · 뒤 & 꼬리) | 전면 16×2 LCD 고양이 입모양 3종 |
+| :---: | :---: |
+| ![고양이 자동차 외관](docs/hardware/catcar_exterior_front_rear.jpg) | ![LCD 고양이 입모양 3종](docs/hardware/lcd_mouth_expressions.jpg) |
+
+| 표지판 속도 인식 자율주행 (2차 고도화) | 전방 5구역 장애물 회피 주행 (2차 고도화) |
 | :---: | :---: |
 | ![표지판 속도 인식](docs/screenshots/02_자율주행_표지판_속도인식.png) | ![장애물 회피 주행](docs/screenshots/03_자율주행_장애물_회피주행.png) |
+
+---
+
+## 🎬 시연 영상 (YouTube)
+
+> 📺 **실제 주행 · 표지판 인식 · 장애물 회피 · 고양이 상호작용 시연 영상** *(YouTube 업로드 후 링크 연결 예정)*
+> - [▶ CatCar 시연 영상 보러가기 (YouTube 링크 예정)](#--시연-영상-youtube)
+
+---
+
+## 개발 단계 요약 (1차 → 2차 고도화)
+
+| 구분 | 핵심 목표 및 산출물 |
+| :--- | :--- |
+| **1차 프로젝트** *(발표 PPTX 기준)* | 기본 과제 4종 + 추가 기능 6종(소리·LCD 입모양·꼬리·전/후방 초음파·후진) · 고양이 외관 6단계 제작 · 1차 만능기판 제작(RST–GND 쇼트 실패) → 브레드보드 재구성 시연 |
+| **2차 고도화** *(현재 저장소 최종본)* | `perfboard_layout.html` 기반 **2차 PCB(v5) 재제작 및 아크릴 데크 실장 성공** · **ESP32-CAM Wi-Fi SoftAP** · **YOLOv8n 장애물 회피 & RapidOCR 표지판 속도 인식 자율주행** · **macOS 네이티브 디지털 계기판 앱** · **별도 Arduino Uno LCD 입모양 분리 구동** |
 
 ---
 
@@ -162,7 +182,7 @@ flowchart TD
 
 ## 5. 하드웨어 설계 및 PCB 제작기 (1차 → 브레드보드 → 2차)
 
-### 5-1. 외관 디자인 제작 (6단계)
+### 5-1. 외관 디자인 제작 (6단계 · 1차 프로젝트)
 플라스틱 RC카 섀시 위에 **털 달린 고양이 외관**을 직접 제작해 결합했습니다.
 1. **3D 모델링**: 귀, 눈, 전면 LCD 입모양 그릴 및 초음파 센서 마운트 설계
 2. **3D 프린팅**: 고양이 외관 뼈대 출력
@@ -170,6 +190,10 @@ flowchart TD
 4. **락카칠**: 바탕 색상을 고르게 도색
 5. **양모펠트**: 고양이 털 질감 부착 및 마감
 6. **클레이**: 이마 M자 무늬, 귀 안쪽 분홍색, 수염 디테일 완성
+
+| 3D 모델링 초기 컨셉 | 1차 브레드보드 재구성 배선도 |
+| :---: | :---: |
+| ![3D 컨셉 모델링](docs/hardware/catcar_3d_concept.jpg) | ![1차 브레드보드 배선도](docs/hardware/breadboard_wiring_v1.png) |
 
 ---
 
@@ -301,7 +325,7 @@ bash setup_mac.sh
 
 ## 8. 발표 자료 및 메타데이터
 
-- 📊 발표 슬라이드 원본: [docs/presentation/catcar_presentation.pptx](docs/presentation/catcar_presentation.pptx)
+- 📊 1차 프로젝트 발표 슬라이드 원본: [docs/presentation/catcar_presentation.pptx](docs/presentation/catcar_presentation.pptx)
 - 📐 인터랙티브 만능기판 설계도: [docs/hardware/perfboard_layout.html](docs/hardware/perfboard_layout.html)
 - 🧾 소프트웨어 구조 JSON: [docs/presentation/catcar_software_summary.json](docs/presentation/catcar_software_summary.json)
 - 🗂️ 발표 · 트러블슈팅 · 핀맵 JSON: [docs/presentation/catcar_presentation_data.json](docs/presentation/catcar_presentation_data.json)
