@@ -1,0 +1,94 @@
+{
+  "esp32": {
+    "ip": "192.168.4.1",
+    "stream_url": "http://192.168.4.1:81/stream",
+    "control_base_url": "http://192.168.4.1",
+    "udp_port": 4210,
+    "send_hz": 30
+  },
+  "transport": {
+    "mode": "esp32_udp",
+    "serial_port": "",
+    "serial_baud": 115200
+  },
+  "wheel": {
+    "auto_button": 3,
+    "reserved_buttons": [
+      1,
+      2,
+      9,
+      10
+    ],
+    "steer_axis": 0,
+    "accel_axis": 1,
+    "brake_axis": 2,
+    "steer_invert": false,
+    "accel_invert": true,
+    "brake_invert": true,
+    "accel_resting_high": true,
+    "brake_resting_high": true,
+    "steer_reversed_on_nano": true,
+    "brake_override_threshold": 6000
+  },
+  "camera": {
+    "flip_vertical": false,
+    "flip_horizontal": false,
+    "reconnect_delay_sec": 1.5
+  },
+  "sign_reader": {
+    "enabled": true,
+    "ocr_backend": "auto",
+    "interval_sec": 0.18,
+    "valid_speeds": [
+      10,
+      20,
+      30,
+      40,
+      50,
+      60,
+      70,
+      80,
+      90,
+      100
+    ],
+    "confirm_hits": 2,
+    "confirm_window": 4,
+    "min_confidence": 0.45,
+    "min_box_height_ratio": 0.045,
+    "default_auto_speed_percent": 48.0,
+    "speed_to_percent": {
+      "10": 40,
+      "20": 45,
+      "30": 52,
+      "40": 60,
+      "50": 68,
+      "60": 76,
+      "70": 84,
+      "80": 92,
+      "90": 96,
+      "100": 100
+    }
+  },
+  "obstacle_avoidance": {
+    "enabled": true,
+    "yolo_model": "yolov8n.pt",
+    "yolo_conf": 0.35,
+    "yolo_interval_sec": 0.08,
+    "use_visual_floor_fallback": true,
+    "floor_edge_threshold": 0.14,
+    "min_ground_y_ratio": 0.42,
+    "danger_y_ratio": 0.78,
+    "caution_y_ratio": 0.58,
+    "ultrasonic_stop_cm": 22,
+    "ultrasonic_slow_cm": 58,
+    "steer_gain": 0.85,
+    "steer_smooth_alpha": 0.32,
+    "avoid_speed_scale": 0.75,
+    "caution_speed_scale": 0.55,
+    "min_moving_percent": 40,
+    "allow_reverse_escape": true,
+    "reverse_escape_percent": 32,
+    "reverse_escape_sec": 0.7,
+    "ignore_classes": []
+  }
+}
