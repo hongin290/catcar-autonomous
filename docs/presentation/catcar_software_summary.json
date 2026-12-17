@@ -1,0 +1,244 @@
+{
+  "project": {
+    "name": "CatCar Autonomous Digital Cockpit & Firmware Suite",
+    "korean_name": "고양이 자동차(CatCar) 자율주행 · 디지털 계기판 통합 소프트웨어",
+    "generated_at": "2026-12-17",
+    "platform": "macOS (Apple Silicon arm64)",
+    "project_root": "/Users/horock2/.gemini/antigravity/scratch/catcar_autonomous",
+    "total_source_lines": 8740,
+    "summary": "ESP32-CAM Wi-Fi 영상 스트리밍과 Arduino Nano 차량 제어를 연동하여, T98 레이싱 휠 수동 주행·키보드 주행·데모 시뮬레이션 및 카메라 기반 표지판 속도 인식·장애물 회피 자율주행을 지원하는 통합 macOS 앱 및 3종 임베디드 펌웨어"
+  },
+  "architecture": {
+    "overview": "MacBook (CatCar ESP32.app: Swift WKWebView + Python Cockpit Engine + YOLOv8n/RapidOCR + Native IOKit HID) <-> Wi-Fi SoftAP (ESP32-CAM UDP 4210 & MJPEG :81/stream) 또는 USB 직결 <-> Arduino Nano (차량 구동/센서 제어) -> Arduino Uno (전면 16x2 LCD 고양이 입모양)",
+    "layers": [
+      {
+        "layer": "macOS Native Cockpit App",
+        "path": "mac_esp_app/CatCar ESP32.app",
+        "tech_stack": [
+          "Swift (AppKit + WKWebView)",
+          "Swift IOKit.hid (t98_hid_reader)",
+          "Python 3.9 HTTP/MJPEG Server (127.0.0.1:8765)",
+          "HTML5 + GPU Canvas ADAS HUD",
+          "macOS CoreAudio (afplay)"
+        ],
+        "responsibilities": [
+          "자동차 디지털 계기판 UI 및 실시간 GPU 오버레이",
+          "T98 레이싱 휠 및 키보드 주행 입력 처리",
+          "자동차 없이 테스트 가능한 2.5D 가상 도로 데모 시뮬레이터",
+          "13종 고양이/경고 효과음 맥북 스피커 출력",
+          "4탭 실시간 설정 변경 및 config.json 영구 저장"
+        ]
+      },
+      {
+        "layer": "AI Vision & Autonomous Controller",
+        "path": "pc_controller/",
+        "tech_stack": [
+          "Ultralytics YOLOv8n (yolov8n.pt, 오프라인 구동)",
+          "RapidOCR ONNX Runtime (색상 무관 인쇄 숫자 카드 인식)",
+          "OpenCV 4.11 & NumPy 1.26",
+          "PySerial 3.5 & HTTP/UDP Socket"
+        ],
+        "responsibilities": [
+          "ESP32-CAM MJPEG 무복사(zero-copy) 수신 및 90°/180°/270° 회전",
+          "표지판 숫자(10~100) 인식 후 모터 목표 출력(%) 자동 매핑",
+          "YOLOv8n + 5구역 시각 여유도 + 전·후방 초음파 융합 장애물 회피",
+          "Wi-Fi UDP 우선 → USB Serial 자동 전환 하이브리드 통신"
+        ]
+      },
+      {
+        "layer": "ESP32-CAM Wi-Fi & Camera Bridge Firmware",
+        "path": "esp32_cam_bridge/esp32_cam_bridge.ino",
+        "board": "AI-Thinker ESP32-CAM (esp32:esp32:esp32cam:PartitionScheme=huge_app)",
+        "responsibilities": [
+          "개방형 Wi-Fi SoftAP 'CatCar-ESP32' (채널 6, 비밀번호 없음, 192.168.4.1)",
+          "HTTP MJPEG 카메라 스트림 (:81/stream, 기본 CIF 400x296 q=20 ~15fps, XCLK 10MHz)",
+          "IDF WIFI_PS_NONE 절전 해제 및 혼잡 2.4GHz 환경 안정화",
+          "UDP 4210 <-> UART0 (115200bps) 양방향 바이너리 브리지 (14B 제어 / 10B 텔레메트리)"
+        ]
+      },
+      {
+        "layer": "Arduino Nano Vehicle Control Firmware",
+        "path": "nano_catcar_auto/nano_catcar_auto.ino",
+        "board": "Arduino Nano ATmega328P (Old Bootloader 57600bps)",
+        "responsibilities": [
+          "조향 서보(D3), ESC(D4, R/N/1/2/3단 + 후진 더블탭 아밍), 크루즈 제어",
+          "좌/우 깜빡이 LED(D12/D10), 브레이크등(D5), 꼬리 서보(D11), MP3(A0/D13)",
+          "터치 센서(A6, 쓰다듬기/골골송), 전방 초음파(A2/A3), 후방 초음파(D7/D6) 자동 정지",
+          "자율주행 비트(Bit15 AUTO / Bit14 AUTO_REV) 처리 및 10Hz 텔레메트리 송신",
+          "별도 우노 LCD용 표정 신호 출력 (D8=활짝 웃음, D9=화난 입, Active-LOW)"
+        ]
+      },
+      {
+        "layer": "Arduino Uno Front Cat Mouth LCD Firmware",
+        "path": "uno_catcar_lcd/uno_catcar_lcd.ino",
+        "board": "Arduino Uno (arduino:avr:uno)",
+        "responsibilities": [
+          "16x2 I2C LCD(0x27/0x3F 자동 감지) 커스텀 도트 캐릭터 고양이 입모양 3종 표시",
+          "평소 살짝 웃음 / 터치 시 활짝 웃음(D2 LOW) / 경적·장애물 시 송곳니 화난 입(D3 LOW)"
+        ]
+      }
+    ]
+  },
+  "communication_protocol": {
+    "reference": "WCL-INU/NRF24L01_T98_Arduino_Wireless_Communication 확장",
+    "wifi_ap": {
+      "ssid": "CatCar-ESP32",
+      "password": null,
+      "channel": 6,
+      "ip": "192.168.4.1",
+      "stream_url": "http://192.168.4.1:81/stream",
+      "control_url": "http://192.168.4.1/config",
+      "status_url": "http://192.168.4.1/status",
+      "udp_port": 4210,
+      "send_hz": 30
+    },
+    "control_packet_14b": {
+      "direction": "MacBook -> ESP32-CAM (UDP) / USB -> Arduino Nano (115200bps)",
+      "header": "AA 55",
+      "footer": "55 AA",
+      "payload_bytes": 10,
+      "fields_little_endian": [
+        { "offset": 2, "type": "uint16", "name": "steer", "range": "0..65535 (중앙 32768)" },
+        { "offset": 4, "type": "uint16", "name": "brake", "range": "0..65535" },
+        { "offset": 6, "type": "uint16", "name": "accel", "range": "0..65535 (자율주행 시 목표 출력%)" },
+        { "offset": 8, "type": "uint16", "name": "buttons", "notes": "Bit 0..12: T98 버튼 1..13 (1,2,9,10 예약), Bit 14: AUTO_REV(0x4000), Bit 15: AUTO_MODE(0x8000)" },
+        { "offset": 10, "type": "uint16", "name": "pov", "notes": "수동: POV 해트스위치 / 자율주행: 인식된 표지판 속도 숫자(없으면 0xFFFF)" }
+      ]
+    },
+    "telemetry_packet_10b": {
+      "direction": "Arduino Nano -> ESP32-CAM / USB -> MacBook (~10Hz)",
+      "header": "BB 66",
+      "footer": "66 BB",
+      "fields_little_endian": [
+        { "offset": 2, "type": "int16", "name": "front_cm", "notes": "전방 초음파 거리 cm (-1=미감지)" },
+        { "offset": 4, "type": "int16", "name": "rear_cm", "notes": "후방 초음파 거리 cm (-1=미감지)" },
+        { "offset": 6, "type": "int8", "name": "output_percent", "notes": "실제 모터 출력 -100..+100%" },
+        { "offset": 7, "type": "uint8", "name": "flags", "notes": "Bit0:ready, Bit1:blocked, Bit2:autoMode, Bit3:cruiseOn, Bit4..6:gearCode(R/N/1/2/3), Bit7:touchWagging" }
+      ]
+    }
+  },
+  "features": {
+    "autonomous_driving": {
+      "works_without_arduino": true,
+      "modes": ["실차 Wi-Fi 자율주행", "실차 USB 자율주행", "ESP32 단독 카메라 시뮬레이션", "2.5D 가상 도로 데모"],
+      "speed_sign_recognition": {
+        "engine": "RapidOCR ONNX Runtime",
+        "color_agnostic": true,
+        "valid_speeds": [10, 20, 30, 40, 50, 60, 70, 80, 90, 100],
+        "confirm_hits": 2,
+        "default_auto_speed_percent": 48.0,
+        "speed_to_motor_percent": {
+          "10": 40,
+          "20": 45,
+          "30": 52,
+          "40": 60,
+          "50": 68,
+          "60": 76,
+          "70": 84,
+          "80": 92,
+          "90": 96,
+          "100": 100
+        }
+      },
+      "obstacle_avoidance": {
+        "object_detector": "YOLOv8n (yolov8n.pt)",
+        "yolo_conf": 0.35,
+        "visual_floor_fallback": true,
+        "sectors": 5,
+        "steer_gain": 0.85,
+        "steer_smooth_alpha": 0.32,
+        "ultrasonic_stop_cm": 22,
+        "ultrasonic_slow_cm": 58,
+        "reverse_escape_enabled": true
+      }
+    },
+    "manual_and_simulation": {
+      "t98_wheel": {
+        "device": "Thrustmaster T98 Ferrari 296 GTB (VID 0x044F, PID 0xB697)",
+        "reader": "Native Swift IOKit.hid (50Hz, zero pygame crash)",
+        "auto_toggle_button": 3,
+        "reserved_nano_buttons": {
+          "1": "기어 다운 (왼쪽 패들)",
+          "2": "기어 업 (오른쪽 패들)",
+          "9": "크루즈 토글 (L2)",
+          "10": "경적 빵빵 (R2)"
+        }
+      },
+      "keyboard_drive": {
+        "controls": "W/S 또는 ↑/↓ 가속·브레이크, A/D 또는 ←/→ 조향, Q/E 기어 변속, Space 자율주행, P 쓰다듬기, H 경적"
+      },
+      "demo_scenarios": ["mixed (복합 코스)", "slalom (장애물 연속 회피)", "highway (고속 순항 표지판)", "parking (후진 주차 센서)"],
+      "camera_controls": {
+        "sources": ["esp32", "webcam", "demo"],
+        "rotate_deg_options": [0, 90, 180, 270],
+        "flip_vertical": true,
+        "flip_horizontal": true,
+        "esp32_resolutions": ["cif (400x296 권장)", "qvga (320x240)", "hvga (480x320)", "vga (640x480)"]
+      }
+    },
+    "cat_interaction_and_audio": {
+      "expression": "=^.^= CAT CAR / =^.^= NYAA~ / =^.^= PURR~",
+      "front_lcd_mouths": ["평소 살짝 웃음", "터치 활짝 웃음 (2.5초/5초)", "경적·장애물 송곳니 화난 입"],
+      "audio_engine": "macOS CoreAudio (/usr/bin/afplay)",
+      "sound_tracks_count": 13,
+      "sound_tracks": [
+        "01_ready.mp3",
+        "02_touch_meow.mp3",
+        "03_reverse_beep.mp3",
+        "04_obstacle.mp3",
+        "05_cruise_on.mp3",
+        "06_cruise_off.mp3",
+        "07_horn.mp3",
+        "08_purr.mp3",
+        "09_mrrp.mp3",
+        "10_rear_beep_slow.mp3",
+        "11_rear_beep_mid.mp3",
+        "12_rear_beep_fast.mp3",
+        "13_rear_beep_continuous.mp3"
+      ]
+    }
+  },
+  "http_api": {
+    "base_url": "http://127.0.0.1:8765",
+    "endpoints": [
+      { "method": "GET", "path": "/", "description": "디지털 계기판 UI (cockpit.html)" },
+      { "method": "GET", "path": "/video_feed", "description": "실시간 MJPEG 카메라/데모 스트림" },
+      { "method": "GET", "path": "/api/state", "description": "실시간 주행·센서·AI·고양이 상태 JSON" },
+      { "method": "GET", "path": "/api/settings", "description": "현재 설정값 조회 JSON" },
+      { "method": "POST", "path": "/api/settings", "description": "실시간 설정 반영 및 config.json 저장" },
+      { "method": "POST", "path": "/api/action", "description": "자율주행/데모/키보드/회전90°/쓰다듬기/경적/스냅샷/가상 이벤트 실행" },
+      { "method": "POST", "path": "/api/keyboard", "description": "키보드 가속·조향·기어 입력 전달" }
+    ]
+  },
+  "source_files": [
+    { "path": "mac_esp_app/cockpit.html", "lines": 2020, "role": "자동차 디지털 계기판 프론트엔드 UI 및 GPU ADAS 오버레이" },
+    { "path": "mac_esp_app/cockpit_server.py", "lines": 1304, "role": "메인 엔진, 하이브리드 Wi-Fi/USB 통신, HTTP API 및 AI 오케스트레이션" },
+    { "path": "mac_esp_app/CatCarCockpit.swift", "lines": 123, "role": "macOS 네이티브 .app 번들 실행기 (AppKit + WKWebView)" },
+    { "path": "mac_esp_app/t98_hid_reader.swift", "lines": 173, "role": "macOS IOKit.hid 기반 T98 레이싱 휠 전용 리더" },
+    { "path": "mac_esp_app/sound_engine.py", "lines": 194, "role": "13종 고양이/차량 효과음 맥북 스피커 재생 엔진" },
+    { "path": "mac_esp_app/virtual_sim.py", "lines": 332, "role": "차량 없이 체험 가능한 2.5D 가상 도로 및 물리 시뮬레이터" },
+    { "path": "pc_controller/camera_stream.py", "lines": 304, "role": "무복사 MJPEG 스트림 수신, Content-Length 파서 및 90° 회전 처리" },
+    { "path": "pc_controller/sign_reader.py", "lines": 392, "role": "색상 무관 속도 표지판 숫자 인식(RapidOCR) 및 출력 매핑" },
+    { "path": "pc_controller/obstacle_avoidance.py", "lines": 431, "role": "YOLOv8n + 5구역 시각 여유도 + 초음파 융합 장애물 회피 플래너" },
+    { "path": "pc_controller/protocol.py", "lines": 102, "role": "14B 제어 패킷 및 10B 텔레메트리 바이너리 코덱" },
+    { "path": "pc_controller/transport.py", "lines": 221, "role": "ESP32 UDP 및 시리얼 전송 레이어" },
+    { "path": "pc_controller/wheel_input.py", "lines": 313, "role": "휠 상태 모델 및 예약 버튼 보호 검증" },
+    { "path": "pc_controller/config.json", "lines": 94, "role": "통신·카메라·표지판·장애물·휠 영구 설정 파일" },
+    { "path": "pc_controller/tests/test_catcar.py", "lines": 247, "role": "프로토콜·표지판·회피·버튼 검증 단위 테스트 (10/10 통과)" },
+    { "path": "nano_catcar_auto/nano_catcar_auto.ino", "lines": 1419, "role": "Arduino Nano 차량 제어·센서·자율주행·텔레메트리 펌웨어" },
+    { "path": "esp32_cam_bridge/esp32_cam_bridge.ino", "lines": 431, "role": "ESP32-CAM Wi-Fi AP·MJPEG 카메라·UDP<->UART 브리지 펌웨어" },
+    { "path": "uno_catcar_lcd/uno_catcar_lcd.ino", "lines": 198, "role": "Arduino Uno 전면 16x2 I2C LCD 고양이 입모양 3종 펌웨어" }
+  ],
+  "screenshots": [
+    { "order": 1, "file": "01_메인_대시보드_대기화면.png", "title": "메인 대시보드 대기 화면", "resolution": "2880x1800", "category": "UI" },
+    { "order": 2, "file": "02_자율주행_표지판_속도인식.png", "title": "자율주행 속도 표지판(50) 인식 및 목표 출력(68%) 반영", "resolution": "2880x1800", "category": "자율주행" },
+    { "order": 3, "file": "03_자율주행_장애물_회피주행.png", "title": "전방 장애물 객체 인식 및 5구역 회피 조향 궤적", "resolution": "2880x1800", "category": "자율주행" },
+    { "order": 4, "file": "04_고양이_상호작용_쓰다듬기.png", "title": "고양이 쓰다듬기 상호작용 (=^.^= PURR~ 골골송)", "resolution": "2880x1800", "category": "상호작용" },
+    { "order": 5, "file": "05_후진_후방초음파_장애물경고.png", "title": "R 기어 후방 초음파(14cm) 근접 자동 정지 경고", "resolution": "2880x1800", "category": "안전" },
+    { "order": 6, "file": "06_키보드_주행모드.png", "title": "키보드 주행 모드 (WASD + Q/E 기어 2단)", "resolution": "2880x1800", "category": "시뮬레이션" },
+    { "order": 7, "file": "07_설정_주행_데모_시뮬레이션.png", "title": "상세 설정 ① 주행·데모 시뮬레이션 탭", "resolution": "2880x1800", "category": "설정" },
+    { "order": 8, "file": "08_설정_자율주행_AI튜닝.png", "title": "상세 설정 ② 자율주행·AI 파라미터 튜닝 탭", "resolution": "2880x1800", "category": "설정" },
+    { "order": 9, "file": "09_설정_연결_카메라_90도회전.png", "title": "상세 설정 ③ 연결·카메라(90° 회전·CIF·30Hz) 탭", "resolution": "2880x1800", "category": "설정" },
+    { "order": 10, "file": "10_설정_핸들_사운드.png", "title": "상세 설정 ④ T98 핸들·고양이 효과음 탭", "resolution": "2880x1800", "category": "설정" }
+  ]
+}

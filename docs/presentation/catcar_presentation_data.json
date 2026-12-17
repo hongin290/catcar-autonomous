@@ -1,0 +1,232 @@
+{
+  "meta": {
+    "document_type": "Git & Presentation Master Pack",
+    "project_name": "CatCar — ESP32-CAM 기반 자율주행 고양이 자동차 & 디지털 계기판",
+    "generated_at": "2026-12-17",
+    "paired_files_in_folder": [
+      "catcar_software_summary.json",
+      "00_사진_설명서.md",
+      "01_메인_대시보드_대기화면.png",
+      "02_자율주행_표지판_속도인식.png",
+      "03_자율주행_장애물_회피주행.png",
+      "04_고양이_상호작용_쓰다듬기.png",
+      "05_후진_후방초음파_장애물경고.png",
+      "06_키보드_주행모드.png",
+      "07_설정_주행_데모_시뮬레이션.png",
+      "08_설정_자율주행_AI튜닝.png",
+      "09_설정_연결_카메라_90도회전.png",
+      "10_설정_핸들_사운드.png"
+    ]
+  },
+  "hardware_wiring_summary": {
+    "power_domains": [
+      { "rail": "BEC 7.4V", "source": "ESC BEC (J6)", "loads": ["전방 조향 서보 (J5)", "Arduino Nano VIN", "전원용 Uno #1·#2 VIN (J17)"], "note": "공통 GND 통합" },
+      { "rail": "5V-A", "source": "Uno #1 (J16)", "loads": ["ESP32-CAM 보조 보드 (J14 -> J14-B)", "C4 100uF 커패시터"], "note": "5V-B / 나노 5V와 합선 금지" },
+      { "rail": "5V-B", "source": "Uno #2 (J15)", "loads": ["꼬리 서보 (J7)", "DFPlayer Mini MP3", "후방 초음파 (J13)", "C1 100uF 커패시터"], "note": "대전류 액추에이터·음향 분리 전원" },
+      { "rail": "Nano 5V", "source": "Arduino Nano 내장 레귤레이터", "loads": ["전방 초음파 (J10)", "터치 센서 TTP223 (J9)"], "note": "저전력 센서 전용" }
+    ],
+    "arduino_nano_pinmap": [
+      { "pin": "D3", "connector": "J5", "device": "전방 조향 서보", "power": "7.4V", "detail": "60°~120° (중앙 90°, STEER_REVERSED=true)" },
+      { "pin": "D4", "connector": "J6", "device": "ESC 모터 드라이버", "power": "7.4V 입력", "detail": "중립 1500us, 전진 +150us(1/2/3단), 후진 -150us(더블탭 아밍)" },
+      { "pin": "D5", "connector": "J3", "device": "브레이크등 LED", "power": "Nano I/O (220Ω)", "detail": "브레이크·장애물 정지·크루즈 정지 시 점등" },
+      { "pin": "D6 / D7", "connector": "J13", "device": "후방 초음파 센서", "power": "5V-B", "detail": "ECHO=D6, TRIG=D7, R기어 시 동작 (15cm 정지 / 25cm 해제, 거리별 경고음)" },
+      { "pin": "D8 / D9", "connector": "여유 핀", "device": "별도 Uno LCD 표정 트리거", "power": "5V 로직", "detail": "Active-LOW: D8->Uno D2(활짝 웃음), D9->Uno D3(송곳니 화난 입)" },
+      { "pin": "D10", "connector": "J2", "device": "우측 깜빡이 LED", "power": "Nano I/O (220Ω)", "detail": "우조향 시 400ms 간격 점멸" },
+      { "pin": "D11", "connector": "J7", "device": "고양이 꼬리 서보", "power": "5V-B", "detail": "정지 시 2초 주기 살랑 / 쓰다듬기 0.4초 빠르게(2.5s·5s) / 주행 중 중앙 고정" },
+      { "pin": "D12", "connector": "J1", "device": "좌측 깜빡이 LED", "power": "Nano I/O (220Ω)", "detail": "좌조향 시 400ms 간격 점멸" },
+      { "pin": "A0 / D13", "connector": "DFPlayer", "device": "MP3 모듈 (SoftwareSerial)", "power": "5V-B", "detail": "RX=A0, TX=D13(1kΩ), stopListening()으로 제어 패킷 수신 간섭 제거" },
+      { "pin": "A2 / A3", "connector": "J10", "device": "전방 초음파 센서", "power": "Nano 5V", "detail": "TRIG=A2, ECHO=A3, 20cm 자동 정지 / 30cm 해제 / 크루즈 60cm 감속" },
+      { "pin": "A6", "connector": "J9", "device": "TTP223 터치 센서", "power": "Nano 5V", "detail": "아날로그 읽기 >500 트리거, 3초 내 3회 연속 쓰다듬기 시 골골송" },
+      { "pin": "RX0 / TX1", "connector": "J14", "device": "ESP32-CAM UART0 브리지", "power": "5V-A (1k/2k 분압)", "detail": "115200bps 바이너리 14B 수신 / 10B 텔레메트리 송신" }
+    ],
+    "arduino_uno_lcd_pinmap": [
+      { "pin": "A4 / A5", "device": "16x2 I2C LCD (0x27/0x3F 자동 감지)", "detail": "SDA=A4, SCL=A5, 커스텀 도트 그래픽 입모양 3종" },
+      { "pin": "D2", "device": "활짝 웃음 입력 (INPUT_PULLUP)", "detail": "Nano D8 연결 (LOW 시 활짝 웃음)" },
+      { "pin": "D3", "device": "화난 입 입력 (INPUT_PULLUP)", "detail": "Nano D9 연결 (LOW 시 송곳니 화난 입)" }
+    ]
+  },
+  "diagrams_mermaid": {
+    "system_architecture": "flowchart LR\n  subgraph Input[\"운전자 입력\"]\n    T98[\"T98 레이싱 휠\\n(IOKit HID 50Hz)\"]\n    KB[\"키보드 / 데모 모드\\n(WASD + Q/E)\"]\n  end\n\n  subgraph Mac[\"MacBook — CatCar ESP32.app\"]\n    UI[\"디지털 계기판 UI\\n(Swift WKWebView + Canvas)\"]\n    AI[\"자율주행 비전 엔진\\n(YOLOv8n + RapidOCR)\"]\n    AUDIO[\"사운드 엔진\\n(CoreAudio 13종 MP3)\"]\n    TRANS[\"하이브리드 전송\\n(Wi-Fi UDP 우선 / USB 자동)\"]\n  end\n\n  subgraph Vehicle[\"CatCar 차체 (만능기판 v5)\"]\n    ESP[\"ESP32-CAM\\nSoftAP CatCar-ESP32\\nMJPEG :81 / UDP 4210\"]\n    NANO[\"Arduino Nano\\n조향·ESC·초음파·터치·꼬리\"]\n    UNO[\"Arduino Uno\\n전면 16x2 LCD 입모양\"]\n  end\n\n  T98 --> TRANS\n  KB --> TRANS\n  ESP -- \"MJPEG (CIF 15fps)\" --> AI\n  ESP -- \"MJPEG 무복사\" --> UI\n  AI -- \"표지판 속도·회피 조향\" --> TRANS\n  TRANS -- \"14B 제어 패킷 (30Hz)\" --> ESP\n  ESP <-->|\"UART0 115200bps\"| NANO\n  NANO -- \"10B 텔레메트리 (10Hz)\" --> TRANS\n  TRANS --> UI\n  TRANS --> AUDIO\n  NANO -- \"D8/D9 표정 신호\" --> UNO",
+    "autonomous_pipeline": "flowchart TD\n  CAM[\"ESP32-CAM MJPEG 수신\\n(0°/90°/180°/270° 회전)\"] --> SPLIT[\"병렬 비전 처리\"]\n  SPLIT --> OCR[\"RapidOCR 속도 표지판 인식\\n(색상 무관 10~100 숫자 카드)\"]\n  SPLIT --> YOLO[\"YOLOv8n 객체 탐지\\n+ 5구역 바닥 윤곽 보조\"]\n  OCR -- \"2프레임 연속 확정\" --> SPD[\"목표 모터 출력(%) 갱신\\n10->40% ... 50->68% ... 100->100%\"]\n  YOLO --> RISK[\"좌·중·우 5구역 위험도 계산\"]\n  US[\"전·후방 초음파 텔레메트리\"] --> RISK\n  RISK --> PLAN[\"회피 조향 및 긴급 정지/후진 탈출 결정\"]\n  SPD --> PKT[\"14B 제어 패킷 조립\\n(Bit15 AUTO_MODE / Bit14 AUTO_REV)\"]\n  PLAN --> PKT\n  PKT --> NANO[\"Arduino Nano 실시간 구동\"]"
+  },
+  "troubleshooting_highlights": [
+    {
+      "id": "TS-01",
+      "title": "대학 캠퍼스(INUWiFi) 2.4GHz 혼잡 환경에서 ESP32-CAM 영상 랙 및 끊김 해결",
+      "symptom": "주변 2.4GHz AP 34개 간섭으로 링크 속도가 6Mbps까지 하락하고 영상 지연·재연결 반복",
+      "root_causes": [
+        "서버 측 이중 JPEG 디코딩/재인코딩 병목",
+        "urllib 32KB 블로킹 읽기로 프레임 2~3장 지연 누적",
+        "ESP32 카메라 XCLK 20MHz의 Wi-Fi 안테나 RF 간섭 및 기본 절전 모드"
+      ],
+      "solutions": [
+        "ESP32-CAM: XCLK 20→10MHz 하향, esp_wifi_set_ps(WIFI_PS_NONE), 채널 6 최대 출력, CIF(400x296) q=20 약 15fps 페이싱(<1Mbps)",
+        "Mac 앱: http.client + TCP_NODELAY 기반 정확한 Content-Length 1프레임 파서 + 무복사(zero-copy) MJPEG 패스스루 + GPU Canvas 오버레이",
+        "UDP 전송 주기 50Hz→30Hz 최적화로 반이중 Wi-Fi 송수신 충돌 40% 감소"
+      ],
+      "result": "혼잡 환경에서도 1Mbps 미만 대역폭으로 저지연 안정 스트리밍 확보"
+    },
+    {
+      "id": "TS-02",
+      "title": "macOS에서 pygame/SDL2 조이스틱 메모리 크래시 해결 → 네이티브 Swift HID 리더 전환",
+      "symptom": "Thrustmaster T98 핸들 연결 시 pygame 2.6.1 SDL2 AudioQueue 스레드가 libsystem_malloc SIGTRAP 크래시 및 더미 비디오 드라이버 HID 미인식 발생",
+      "root_causes": [
+        "macOS 최신 런타임에서 SDL2 joystick 재초기화 및 오디오 스레드 충돌"
+      ],
+      "solutions": [
+        "백엔드에서 pygame 완전 제거",
+        "macOS IOKit.hid 프레임워크를 직접 호출하는 arm64 네이티브 바이너리(t98_hid_reader.swift) 별도 구현 후 JSON 스트림(50Hz) 연동"
+      ],
+      "result": "크래시 0건, T98 조향·페달·13개 버튼·POV 실시간 안정 인식"
+    },
+    {
+      "id": "TS-03",
+      "title": "전면 LCD I2C(A5 SCL) 하드웨어 쇼트로 인한 나노 멈춤 및 0.65초 조향 튐 해결",
+      "symptom": "나노를 만능기판에 꽂으면 부트로더는 응답하나 본 코드가 멈추거나, 0.65초마다 조향 서보가 중앙으로 튀고 ready 상태가 풀림",
+      "root_causes": [
+        "I2C 버스 진단 코드(i2c_probe) 측정 결과 J11 분리 상태에서도 SDA=1, SCL(A5)=0으로 기판 배선 쇼트 확인",
+        "AVR Wire 라이브러리 타임아웃 누적(408ms+)으로 LINK_TIMEOUT_MS(500ms) 초과 -> safeReset() 반복"
+      ],
+      "solutions": [
+        "1차 소프트웨어 방어: Wire.setWireTimeout + 전송 전 0x27 응답 검사 + 9클럭 버스 복구 적용으로 1.5Hz→10Hz 복구",
+        "2차 하드웨어 분리: 나노 USE_LCD=false 전환 및 여유 핀 D8/D9 표정 신호 출력, 별도 Arduino Uno 전용 LCD 펌웨어(uno_catcar_lcd.ino) 구성"
+      ],
+      "result": "나노 제어 루프 10Hz 완전 안정화 및 전면 고양이 입모양 3종 독립 구동"
+    },
+    {
+      "id": "TS-04",
+      "title": "터치 센서(J9) 역연결 쇼트·무한 재부팅 및 Old Bootloader(57600) 진단",
+      "symptom": "터치 센서 미인식 및 나노 시리얼 무한 재부팅, 115200bps 업로드 동기화 실패",
+      "root_causes": [
+        "시중 TTP223(VCC-I/O-GND)과 만능기판 J9(S-5V-GND) 1·2번 핀 순서 차이로 역전압 다이오드 드롭(0.61V↔1.10V) 및 전원 드롭 발생",
+        "교체 장착한 나노 보드가 Old Bootloader(57600bps) 사양임"
+      ],
+      "solutions": [
+        "A6 ADC 진단 펌웨어(touch_probe)로 핀 역연결 특정 -> 선 순서 교정 후 A6=110(IDLE) ↔ 1023(TOUCHED) 검증",
+        "arduino:avr:nano:cpu=atmega328old로 정상 업로드 및 14B/10B 실시간 텔레메트리 확인"
+      ],
+      "result": "터치 1회 야옹 / 3회 연속 골골송 + 꼬리 흔들기 + 앱 =^.^= NYAA~/PURR~ 정상 연동"
+    }
+  ],
+  "verification_and_metrics": {
+    "unit_tests": {
+      "file": "pc_controller/tests/test_catcar.py",
+      "passed": 10,
+      "total": 10,
+      "duration_sec": 0.69,
+      "covered_cases": [
+        "WCL-INU 14바이트 패킷 정확성 검증",
+        "자율주행 상위 비트(Bit14/15)와 T98 버튼 보존 검증",
+        "10바이트 나노 텔레메트리 디코딩 검증",
+        "색상 무관 인쇄 숫자 카드 인식 검증",
+        "표지판 속도→모터 출력(%) 보간 매핑 검증",
+        "전방 클리어 순항 / 좌·우 여유 방향 회피 / 표지판 오탐 제외 검증",
+        "전·후방 초음파 긴급 탈출 및 후방 정지 검증",
+        "나노 예약 버튼(1, 2, 9, 10) 중복 지정 차단 검증"
+      ]
+    },
+    "firmware_footprints": {
+      "arduino_nano": { "flash_bytes": 12598, "flash_percent": 41, "ram_bytes": 710, "ram_percent": 34 },
+      "esp32_cam": { "flash_bytes": 1104431, "flash_percent": 35, "ram_bytes": 62308, "ram_percent": 19 },
+      "arduino_uno_lcd": { "flash_bytes": 5184, "flash_percent": 16, "ram_bytes": 405, "ram_percent": 19 }
+    }
+  },
+  "presentation_slide_outline": [
+    {
+      "slide": 1,
+      "title": "프로젝트 소개 — CatCar 자율주행 고양이 자동차",
+      "key_points": [
+        "T98 레이싱 휠 수동 주행 RC카에 ESP32-CAM Wi-Fi 영상·AI 자율주행·디지털 계기판 확장",
+        "고양이 감정 표현(꼬리·전면 LCD 입모양·13종 사운드)과 실용적 ADAS(표지판 속도 제어·장애물 회피) 결합"
+      ],
+      "recommended_visuals": ["01_메인_대시보드_대기화면.png", "실물 전면 고양이 외관 사진"]
+    },
+    {
+      "slide": 2,
+      "title": "전체 시스템 아키텍처 & 하드웨어 구성",
+      "key_points": [
+        "MacBook(AI·계기판) ↔ ESP32-CAM(Wi-Fi AP/MJPEG/UDP) ↔ Arduino Nano(차체 제어) → Arduino Uno(LCD 입모양)",
+        "4개 독립 전원 레일 분리 설계(BEC 7.4V / 5V-A / 5V-B / Nano 5V) 및 공통 GND"
+      ],
+      "recommended_visuals": ["diagrams_mermaid.system_architecture", "perfboard_layout.html 메인·보조 보드 캡처"]
+    },
+    {
+      "slide": 3,
+      "title": "통신 프로토콜 확장 (WCL-INU 호환 14B + 10B 텔레메트리)",
+      "key_points": [
+        "기존 14바이트 T98 프레임(AA 55 ... 55 AA)의 미사용 상위 비트(Bit14·15)로 자율주행 확장 — 기존 수동 로직 100% 호환",
+        "나노→맥북 10바이트 텔레메트리(BB 66 ... 66 BB)로 전·후방 초음파·기어·출력·터치 상태 10Hz 피드백",
+        "Wi-Fi UDP 우선 + USB 직결 자동 폴백 하이브리드 구조"
+      ],
+      "recommended_visuals": ["communication_protocol 표"]
+    },
+    {
+      "slide": 4,
+      "title": "디지털 계기판 UI & 자동차 없는 시뮬레이션 환경",
+      "key_points": [
+        "Swift 네이티브 AppKit + WKWebView 앱 번들(CatCar ESP32.app) 및 GPU Canvas ADAS 오버레이",
+        "차체 없이도 테스트 가능한 2.5D 가상 도로 데모 모드 + 키보드 주행(WASD / Q·E 기어)",
+        "4탭 상세 설정 서랍(주행·데모 / 자율주행 AI / 연결·카메라 90° 회전 / T98·사운드)"
+      ],
+      "recommended_visuals": ["06_키보드_주행모드.png", "07_설정_주행_데모_시뮬레이션.png", "09_설정_연결_카메라_90도회전.png"]
+    },
+    {
+      "slide": 5,
+      "title": "AI 자율주행 ① 표지판 속도 인식 & 속도 자동 제어",
+      "key_points": [
+        "RapidOCR ONNX 기반 색상 무관 인쇄 숫자 카드(10~100) 오프라인 인식",
+        "2프레임 연속 확정 필터로 오탐 방지 후 목표 모터 출력(40%~100%) 부드러운 램프 가속 적용"
+      ],
+      "recommended_visuals": ["02_자율주행_표지판_속도인식.png", "08_설정_자율주행_AI튜닝.png"]
+    },
+    {
+      "slide": 6,
+      "title": "AI 자율주행 ② 장애물 회피 & 전·후방 초음파 안전 정지",
+      "key_points": [
+        "YOLOv8n(오프라인) + 바닥 윤곽 보조 감지로 전방 5구역 위험도 계산 후 여유 방향으로 회피 조향",
+        "전방 20cm / 후방 15cm 초음파 하드웨어 안전 정지(STOP! OBSTACLE) 및 자동 후진 탈출"
+      ],
+      "recommended_visuals": ["03_자율주행_장애물_회피주행.png", "05_후진_후방초음파_장애물경고.png"]
+    },
+    {
+      "slide": 7,
+      "title": "감정 표현 & 상호작용 (전면 LCD 입모양 · 꼬리 · 13종 사운드)",
+      "key_points": [
+        "전면 16x2 LCD 커스텀 도트 입모양 3종: 평소 살짝 웃음 / 쓰다듬기 활짝 웃음 / 경적·장애물 송곳니 화난 입",
+        "꼬리 서보(2초 살랑 / 2.5초 빠르게 / 주행 고정) + 13종 고양이·경고 효과음 맥북 스피커 연동"
+      ],
+      "recommended_visuals": ["04_고양이_상호작용_쓰다듬기.png", "10_설정_핸들_사운드.png", "실물 LCD 입모양 사진"]
+    },
+    {
+      "slide": 8,
+      "title": "핵심 트러블슈팅 & 검증 결과",
+      "key_points": [
+        "캠퍼스 Wi-Fi 랙 해결 (XCLK 10MHz + CIF 15fps + 무복사 MJPEG)",
+        "macOS pygame 크래시 해결 (Swift IOKit.hid T98 리더 직접 구현)",
+        "하드웨어 디버깅 (I2C A5 쇼트 진단→Uno 분리, J9 핀 역연결 해결)",
+        "단위 테스트 10/10 통과 및 실차 주행·센서 연동 검증 완료"
+      ],
+      "recommended_visuals": ["troubleshooting_highlights 요약 표"]
+    }
+  ],
+  "git_repository_recommendations": {
+    "recommended_gitignore": [
+      ".DS_Store",
+      "__pycache__/",
+      "*.pyc",
+      "pc_controller/.venv/",
+      "pc_controller/yolov8n.pt",
+      "mac_esp_app/snapshots/",
+      "*.log",
+      "*.bin",
+      "*.elf",
+      "*.hex"
+    ],
+    "large_files_note": "pc_controller/.venv/(수백 MB)와 yolov8n.pt(6.2MB, 실행 시 자동 다운로드 가능)는 Git에 올리지 않고 setup_mac.sh로 재설치 안내하는 것을 권장합니다.",
+    "recommended_live_demo_clips": [
+      "10~15초 영상 1: 속도 표지판(50/80) 인식 후 바퀴 속도 변화",
+      "10~15초 영상 2: 장애물 앞 자동 회피 조향 및 근접 시 초음파 자동 정지",
+      "10초 영상 3: 고양이 머리 터치 시 꼬리 흔들림 + 전면 LCD 활짝 웃음 + 야옹/골골송"
+    ]
+  }
+}
