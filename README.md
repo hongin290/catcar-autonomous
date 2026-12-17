@@ -210,9 +210,13 @@ flowchart LR
 | :---: | :---: |
 | ![1차 브레드보드 배선도](docs/hardware/breadboard_wiring_v1.png) | ![1차 브레드보드 실물 조립](docs/hardware/breadboard_actual_build.jpg) |
 
-| 2차 PCB 설계도 — 부품면 (앞면, 점퍼 0 · 교차 0) | 2차 PCB 설계도 — 납땜면 (좌우 반전 배선) |
+| 2차 PCB 메인 보드 설계도 — 부품면 (`7×9cm`, 점퍼 0 · 교차 0) | 2차 PCB 메인 보드 설계도 — 납땜면 (좌우 반전 배선) |
 | :---: | :---: |
 | ![2차 PCB 설계도 앞면](docs/hardware/perfboard_v2_schematic_front.png) | ![2차 PCB 설계도 납땜면](docs/hardware/perfboard_v2_schematic_back.png) |
+
+| 2차 PCB ESP32-CAM 보조 보드 설계도 — 부품면 (`1kΩ/2kΩ` 분압 · `100µF`) | 2차 PCB ESP32-CAM 보조 보드 설계도 — 납땜면 (좌우 반전 배선) |
+| :---: | :---: |
+| ![ESP32-CAM 보조 보드 앞면](docs/hardware/perfboard_v2_esp_front.png) | ![ESP32-CAM 보조 보드 납땜면](docs/hardware/perfboard_v2_esp_back.png) |
 
 | 2차 PCB 앞면 (`v5` 최적화 설계 반영) | 2차 PCB 차체 아크릴 상판 최종 실장 |
 | :---: | :---: |
