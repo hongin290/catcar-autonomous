@@ -1,0 +1,2020 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>CatCar 계기판</title>
+<style>
+  :root {
+    --bg: #0b0d10;
+    --plane: #11141a;
+    --surface: #171b23;
+    --surface-hover: #1e232e;
+    --line: #232833;
+    --line-strong: #323948;
+
+    --ink: #f3f5f8;
+    --ink-2: #9aa3b2;
+    --ink-3: #646e7f;
+
+    --amber: #f59e0b;
+    --amber-dim: rgba(245, 158, 11, 0.14);
+    --emerald: #10b981;
+    --emerald-dim: rgba(16, 185, 129, 0.14);
+    --red: #ef4444;
+    --red-dim: rgba(239, 68, 68, 0.15);
+
+    --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  *::selection { background: rgba(245, 158, 11, 0.28); color: var(--ink); }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Apple SD Gothic Neo", sans-serif;
+    font-size: 13px;
+    line-height: 1.4;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+    user-select: none;
+  }
+
+  /* ===== PANORAMIC INSTRUMENT CLUSTER SHELL ===== */
+  .shell {
+    display: grid;
+    grid-template-rows: 48px 1fr 60px;
+    height: 100vh;
+    background: var(--plane);
+  }
+
+  /* ===== TOP TELEMETRY STRIP ===== */
+  .topbar {
+    display: grid;
+    grid-template-columns: 56px 1fr auto 56px;
+    align-items: center;
+    padding: 0 12px;
+    background: var(--bg);
+    border-bottom: 1px solid var(--line);
+    gap: 12px;
+  }
+
+  .turn-lamp {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #272d38;
+    transition: color 120ms var(--ease);
+  }
+  .turn-lamp.on {
+    color: var(--emerald);
+    animation: turnBlink 0.72s steps(2, start) infinite;
+  }
+  @keyframes turnBlink {
+    0% { opacity: 1; }
+    50% { opacity: 0.18; }
+    100% { opacity: 1; }
+  }
+
+  .top-meta {
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .title-mark {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .stat-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .stat-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .stat-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ink-3);
+    flex-shrink: 0;
+  }
+  .stat-item.ok { color: var(--ink); }
+  .stat-item.ok .stat-dot { background: var(--emerald); }
+  .stat-item.amber { color: #fde68a; }
+  .stat-item.amber .stat-dot { background: var(--amber); }
+  .stat-item.danger { color: #fecaca; }
+  .stat-item.danger .stat-dot { background: var(--red); }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .icon-btn {
+    height: 32px;
+    padding: 0 11px;
+    border-radius: 8px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    transition: background 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  .icon-btn:hover { background: var(--surface-hover); color: var(--ink); border-color: var(--line-strong); }
+  .icon-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+  .icon-btn.muted { color: var(--amber); border-color: rgba(245, 158, 11, 0.4); }
+  .icon-btn.active { background: var(--amber-dim); color: var(--amber); border-color: rgba(245, 158, 11, 0.5); }
+
+  /* ===== CONTINUOUS PANORAMIC INSTRUMENT CANVAS ===== */
+  .cluster {
+    display: grid;
+    grid-template-columns: 278px 1fr 272px;
+    min-height: 0;
+    background: var(--plane);
+  }
+
+  .col-left, .col-right {
+    display: flex;
+    flex-direction: column;
+    padding: 18px 20px;
+    min-height: 0;
+  }
+  .col-left { border-right: 1px solid var(--line); }
+  .col-right { border-left: 1px solid var(--line); }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .section-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .section-value {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ===== LEFT COLUMN: CALIBRATED DIAL + GEAR GATE + PEDALS ===== */
+  .dial-wrap {
+    position: relative;
+    width: 236px;
+    height: 214px;
+    margin: 2px auto 12px;
+  }
+  .dial-svg { width: 100%; height: 100%; display: block; }
+  .dial-readout {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-top: 24px;
+  }
+  .dial-num {
+    font-size: 56px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .dial-unit {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--ink-2);
+    margin-top: 6px;
+  }
+  .mode-tag {
+    margin-top: 10px;
+    padding: 3px 10px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    color: var(--ink-2);
+  }
+  .mode-tag.auto {
+    background: var(--emerald-dim);
+    border-color: rgba(16, 185, 129, 0.45);
+    color: #6ee7b7;
+  }
+  .mode-tag.demo {
+    background: var(--amber-dim);
+    border-color: rgba(245, 158, 11, 0.45);
+    color: #fcd34d;
+  }
+
+  /* Gear Selector Gate */
+  .gear-section {
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+  .gear-gate {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    padding: 4px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  .gear-btn {
+    height: 40px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--ink-3);
+    font-family: inherit;
+    font-size: 17px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 140ms var(--ease);
+  }
+  .gear-btn:hover { color: var(--ink-2); background: rgba(255,255,255,0.03); }
+  .gear-btn.active {
+    background: var(--surface-hover);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+  .gear-btn.active.gear-r {
+    background: var(--red-dim);
+    border-color: rgba(239, 68, 68, 0.55);
+    color: #fca5a5;
+  }
+  .gear-btn.active.gear-fwd {
+    background: var(--amber-dim);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fde68a;
+  }
+  .gear-btn.active.gear-auto {
+    background: var(--emerald-dim);
+    border-color: rgba(16, 185, 129, 0.55);
+    color: #6ee7b7;
+  }
+
+  /* Pedals */
+  .pedal-section {
+    margin-top: auto;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+    display: grid;
+    gap: 12px;
+  }
+  .meter-row { display: grid; gap: 6px; }
+  .meter-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+  }
+  .meter-meta strong { color: var(--ink); font-weight: 600; }
+  .meter-track {
+    height: 6px;
+    background: var(--bg);
+    border-radius: 99px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .meter-fill {
+    height: 100%;
+    width: 0%;
+    transition: width 80ms linear;
+  }
+  .meter-fill.accel { background: var(--emerald); }
+  .meter-fill.brake { background: var(--red); }
+
+  /* ===== CENTER PANORAMIC CAMERA VIEWPORT ===== */
+  .col-center {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    background: #080a0d;
+    position: relative;
+  }
+
+  .viewport {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .viewport img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .adas-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  /* Authentic Traffic Speed Limit Sign */
+  .speed-sign {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: #f8fafc;
+    border: 6px solid #dc2626;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.48);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: #0f172a;
+    transition: opacity 180ms var(--ease);
+  }
+  .speed-sign.empty {
+    background: rgba(17, 20, 26, 0.82);
+    border-color: var(--line-strong);
+    color: var(--ink-3);
+  }
+  .speed-sign-val {
+    font-size: 26px;
+    font-weight: 800;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+  }
+  .speed-sign-sub {
+    font-size: 9px;
+    font-weight: 700;
+    margin-top: 2px;
+    opacity: 0.75;
+  }
+
+  /* Clean top-left ADAS status overlay */
+  .adas-pill {
+    position: absolute;
+    top: 16px;
+    left: 16px;
+    padding: 8px 13px;
+    border-radius: 10px;
+    background: rgba(11, 13, 16, 0.82);
+    border: 1px solid var(--line-strong);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .adas-main {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .adas-main.cruise { color: #6ee7b7; }
+  .adas-main.avoid { color: #fcd34d; }
+  .adas-main.stop { color: #fca5a5; }
+  .adas-sub {
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+
+  /* Empty camera action guide (only when camera disconnected & not demo) */
+  .empty-cam-guide {
+    position: absolute;
+    bottom: 62px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 16px;
+    border-radius: 10px;
+    background: rgba(17, 20, 26, 0.90);
+    border: 1px solid var(--line-strong);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+    color: var(--ink-2);
+    white-space: nowrap;
+  }
+  .empty-cam-guide.hidden { display: none; }
+  .guide-btn {
+    padding: 5px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(245, 158, 11, 0.5);
+    background: var(--amber-dim);
+    color: #fde68a;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .guide-btn:hover { background: rgba(245, 158, 11, 0.24); }
+
+  /* Keyboard driving overlay HUD */
+  .kb-hud {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: rgba(11, 13, 16, 0.86);
+    border: 1px solid var(--line-strong);
+    font-size: 11px;
+    color: var(--ink-2);
+  }
+  .kb-hud.show { display: flex; }
+  .kbd {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 5px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    color: var(--ink-2);
+    font-size: 11px;
+    font-weight: 700;
+    transition: all 80ms;
+  }
+  .kbd.down {
+    background: var(--amber);
+    border-color: var(--amber);
+    color: #0b0d10;
+  }
+
+  /* Toast */
+  .toast {
+    position: absolute;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 7px 14px;
+    border-radius: 8px;
+    background: rgba(17, 20, 26, 0.94);
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 500;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms var(--ease);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+  .toast.show { opacity: 1; }
+
+  /* 5-Zone Front Clearance Bar under viewport */
+  .clearance-strip {
+    height: 36px;
+    padding: 0 16px;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 14px;
+  }
+  .clearance-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-2);
+  }
+  .zones {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+  .zone {
+    height: 8px;
+    border-radius: 3px;
+    background: #1c222d;
+    transition: background 120ms var(--ease);
+  }
+
+  /* ===== RIGHT COLUMN: RADAR + CAT COMPANION + STEERING + OBJECTS ===== */
+  .radar-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .dist-pair {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    color: var(--ink-2);
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 4px;
+  }
+  .dist-pair strong { color: var(--ink); font-weight: 700; margin-left: 4px; }
+
+  /* Original Cat Interaction Row */
+  .cat-row {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: border-color 150ms var(--ease), background 150ms var(--ease);
+  }
+  .cat-row:hover { border-color: var(--line-strong); background: var(--surface-hover); }
+  .cat-row.happy, .cat-row.purr { border-color: rgba(16, 185, 129, 0.55); background: var(--emerald-dim); }
+  .cat-row.angry { border-color: rgba(239, 68, 68, 0.55); background: var(--red-dim); }
+  .cat-face {
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--ink);
+    letter-spacing: 0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .cat-meta { text-align: right; }
+  .cat-text { font-size: 12px; font-weight: 700; color: var(--ink); }
+  .cat-hint { font-size: 10px; color: var(--ink-2); }
+
+  /* Steering Section */
+  .steer-section {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+  .steer-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+  }
+  .steer-wheel { width: 34px; height: 34px; color: var(--ink-2); transition: transform 80ms linear; }
+  .steer-val { font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .steer-track {
+    position: relative;
+    height: 6px;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 99px;
+  }
+  .steer-center-mark {
+    position: absolute;
+    left: 50%;
+    top: -2px;
+    width: 1px;
+    height: 8px;
+    background: var(--line-strong);
+  }
+  .steer-thumb {
+    position: absolute;
+    top: -3px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--amber);
+    transform: translateX(-50%);
+    transition: left 80ms linear;
+  }
+
+  /* Detected Objects */
+  .objects-section {
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+  }
+  .obj-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    overflow-y: auto;
+  }
+  .obj-tag {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    color: var(--ink);
+  }
+  .obj-tag.hot {
+    background: var(--red-dim);
+    border-color: rgba(239, 68, 68, 0.45);
+    color: #fecaca;
+  }
+  .obj-none { font-size: 12px; color: var(--ink-3); }
+
+  /* ===== BOTTOM TACTILE CONTROL BAR ===== */
+  .dock {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    background: var(--bg);
+    border-top: 1px solid var(--line);
+    gap: 10px;
+  }
+  .dock-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ctrl-btn {
+    height: 38px;
+    padding: 0 14px;
+    border-radius: 9px;
+    border: 1px solid var(--line);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    cursor: pointer;
+    transition: background 150ms var(--ease), color 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  .ctrl-btn:hover { background: var(--surface-hover); color: var(--ink); border-color: var(--line-strong); }
+  .ctrl-btn:active { transform: scale(0.98); }
+  .ctrl-btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  .ctrl-btn.primary {
+    min-width: 134px;
+    justify-content: center;
+    font-weight: 700;
+    color: var(--ink);
+    border-color: var(--line-strong);
+  }
+  .ctrl-btn.primary.on {
+    background: var(--emerald);
+    border-color: var(--emerald);
+    color: #052e1e;
+  }
+  .ctrl-btn.on {
+    background: var(--amber-dim);
+    border-color: rgba(245, 158, 11, 0.55);
+    color: #fde68a;
+  }
+  .ctrl-btn.sim-on {
+    background: rgba(59, 130, 246, 0.16);
+    border-color: rgba(96, 165, 250, 0.55);
+    color: #bfdbfe;
+  }
+
+  /* ===== SLIDE-OVER SETTINGS DRAWER ===== */
+  .drawer-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.52);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 200ms var(--ease);
+    z-index: 40;
+  }
+  .drawer-backdrop.open { opacity: 1; pointer-events: auto; }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 440px;
+    max-width: 92vw;
+    background: var(--plane);
+    border-left: 1px solid var(--line-strong);
+    box-shadow: -16px 0 42px rgba(0, 0, 0, 0.55);
+    transform: translateX(100%);
+    transition: transform 220ms var(--ease);
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+  }
+  .drawer.open { transform: translateX(0); }
+
+  .drawer-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--line);
+  }
+  .drawer-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+
+  .drawer-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    padding: 8px 16px;
+    gap: 6px;
+    border-bottom: 1px solid var(--line);
+    background: var(--bg);
+  }
+  .tab-btn {
+    height: 32px;
+    border-radius: 7px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 140ms var(--ease);
+  }
+  .tab-btn:hover { color: var(--ink); background: var(--surface); }
+  .tab-btn.active {
+    background: var(--surface-hover);
+    border-color: var(--line-strong);
+    color: var(--ink);
+  }
+
+  .drawer-body {
+    flex: 1;
+    overflow-y: auto;
+    padding: 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .tab-pane { display: none; flex-direction: column; gap: 16px; }
+  .tab-pane.active { display: flex; }
+
+  .set-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .set-group:last-child { border-bottom: none; padding-bottom: 0; }
+  .set-group-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .set-desc {
+    font-size: 11px;
+    color: var(--ink-2);
+    margin-top: -6px;
+  }
+
+  .field-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .field-label {
+    font-size: 12px;
+    color: var(--ink-2);
+    font-weight: 500;
+  }
+  .field-val {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+    min-width: 48px;
+    text-align: right;
+  }
+
+  .slider-row { display: grid; gap: 6px; }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--amber);
+    cursor: pointer;
+  }
+
+  select, input[type="text"], input[type="number"] {
+    height: 32px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--line-strong);
+    background: var(--bg);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+  }
+  select:focus, input:focus { outline: 2px solid var(--amber); outline-offset: 1px; }
+
+  /* Switch toggle */
+  .switch {
+    position: relative;
+    width: 40px;
+    height: 22px;
+    flex-shrink: 0;
+  }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch-track {
+    position: absolute;
+    inset: 0;
+    border-radius: 99px;
+    background: var(--bg);
+    border: 1px solid var(--line-strong);
+    cursor: pointer;
+    transition: background 150ms var(--ease), border-color 150ms var(--ease);
+  }
+  .switch-track::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--ink-2);
+    transition: transform 150ms var(--ease), background 150ms var(--ease);
+  }
+  .switch input:checked + .switch-track {
+    background: var(--emerald);
+    border-color: var(--emerald);
+  }
+  .switch input:checked + .switch-track::after {
+    transform: translateX(18px);
+    background: #052e1e;
+  }
+
+  .chip-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .mini-btn {
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 7px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 120ms;
+  }
+  .mini-btn:hover { background: var(--surface-hover); border-color: var(--amber); }
+
+  .drawer-foot {
+    padding: 14px 20px;
+    border-top: 1px solid var(--line);
+    background: var(--bg);
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .btn-save {
+    flex: 1;
+    height: 36px;
+    border-radius: 8px;
+    border: none;
+    background: var(--amber);
+    color: #0b0d10;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .btn-save:hover { filter: brightness(1.06); }
+  .btn-reset {
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn-reset:hover { color: var(--ink); background: var(--surface-hover); }
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- TOP TELEMETRY STRIP -->
+  <header class="topbar">
+    <div id="turn-l" class="turn-lamp" aria-label="좌측 방향지시등">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+    </div>
+
+    <div class="top-meta">
+      <div class="title-mark">CatCar 계기판</div>
+      <div class="stat-row">
+        <div id="st-cam" class="stat-item"><span class="stat-dot"></span><span>카메라 대기</span></div>
+        <div id="st-nano" class="stat-item"><span class="stat-dot"></span><span>차량 미연결</span></div>
+        <div id="st-wheel" class="stat-item"><span class="stat-dot"></span><span>T98 미연결</span></div>
+        <div id="st-brake" class="stat-item"><span class="stat-dot"></span><span>브레이크</span></div>
+        <div id="st-cruise" class="stat-item"><span class="stat-dot"></span><span>크루즈</span></div>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <button id="btn-mute" class="icon-btn" onclick="sendAction('toggle_sound')" title="사운드 켜기/끄기 (M)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+        <span id="txt-mute">소리 켜짐</span>
+      </button>
+      <button id="btn-settings" class="icon-btn" onclick="openDrawer()" title="상세 설정 열기 (,)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>설정</span>
+      </button>
+    </div>
+
+    <div id="turn-r" class="turn-lamp" aria-label="우측 방향지시등">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+    </div>
+  </header>
+
+  <!-- PANORAMIC INSTRUMENT CANVAS -->
+  <main class="cluster">
+    <!-- LEFT INSTRUMENT COLUMN -->
+    <section class="col-left">
+      <div class="section-head">
+        <span class="section-label">모터 출력</span>
+        <span id="txt-target" class="section-value">목표 48%</span>
+      </div>
+
+      <div class="dial-wrap">
+        <svg class="dial-svg" viewBox="0 0 240 220">
+          <path id="dial-bg" d="" fill="none" stroke="#1e232d" stroke-width="12" stroke-linecap="round"/>
+          <path id="dial-fg" d="" fill="none" stroke="#f59e0b" stroke-width="12" stroke-linecap="round"/>
+          <g id="dial-ticks"></g>
+          <line id="dial-needle" x1="120" y1="122" x2="120" y2="38" stroke="#f3f5f8" stroke-width="2.2" stroke-linecap="round" opacity="0.9"/>
+          <circle cx="120" cy="122" r="4" fill="#f59e0b"/>
+        </svg>
+        <div class="dial-readout">
+          <div id="dial-num" class="dial-num">0</div>
+          <div class="dial-unit">출력 %</div>
+          <div id="mode-tag" class="mode-tag">수동 주행</div>
+        </div>
+      </div>
+
+      <div class="gear-section">
+        <div class="section-head">
+          <span class="section-label">기어 단수</span>
+          <span class="section-label" style="color:var(--ink-3);font-size:11px;">Q / E 변속</span>
+        </div>
+        <div class="gear-gate">
+          <button id="g--1" class="gear-btn gear-r" onclick="setGear(-1)">R</button>
+          <button id="g-0"  class="gear-btn active" onclick="setGear(0)">N</button>
+          <button id="g-1"  class="gear-btn gear-fwd" onclick="setGear(1)">1</button>
+          <button id="g-2"  class="gear-btn gear-fwd" onclick="setGear(2)">2</button>
+          <button id="g-3"  class="gear-btn gear-fwd" onclick="setGear(3)">3</button>
+        </div>
+      </div>
+
+      <div class="pedal-section">
+        <div class="meter-row">
+          <div class="meter-meta"><span>가속 페달</span><strong id="txt-accel">0%</strong></div>
+          <div class="meter-track"><div id="bar-accel" class="meter-fill accel"></div></div>
+        </div>
+        <div class="meter-row">
+          <div class="meter-meta"><span>브레이크</span><strong id="txt-brake">0%</strong></div>
+          <div class="meter-track"><div id="bar-brake" class="meter-fill brake"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CENTER PANORAMIC VIEWPORT -->
+    <section class="col-center">
+      <div class="viewport">
+        <img id="cam-img" src="/video_feed" alt="전방 주행 화면" />
+        <canvas id="adas-canvas" class="adas-canvas"></canvas>
+
+        <div class="adas-pill">
+          <div id="adas-main" class="adas-main">대기 중</div>
+          <div id="adas-sub" class="adas-sub">카메라 연결을 기다리는 중입니다</div>
+        </div>
+
+        <div id="speed-sign" class="speed-sign empty">
+          <div id="sign-num" class="speed-sign-val">--</div>
+          <div class="speed-sign-sub">표지판</div>
+        </div>
+
+        <div id="empty-guide" class="empty-cam-guide">
+          <span>자동차 없이 바로 체험할 수 있습니다</span>
+          <button class="guide-btn" onclick="sendAction('toggle_demo')">데모 모드 켜기</button>
+          <button class="guide-btn" onclick="sendAction('toggle_keyboard')">키보드 주행</button>
+        </div>
+
+        <div id="kb-hud" class="kb-hud">
+          <span id="k-w" class="kbd">W</span>
+          <span id="k-a" class="kbd">A</span>
+          <span id="k-s" class="kbd">S</span>
+          <span id="k-d" class="kbd">D</span>
+          <span style="margin-left:4px;">가속·조향 · Q/E 기어</span>
+        </div>
+
+        <div id="toast" class="toast"></div>
+      </div>
+
+      <div class="clearance-strip">
+        <span class="clearance-label">전방 5구역 감지</span>
+        <div class="zones">
+          <div id="z-0" class="zone"></div>
+          <div id="z-1" class="zone"></div>
+          <div id="z-2" class="zone"></div>
+          <div id="z-3" class="zone"></div>
+          <div id="z-4" class="zone"></div>
+        </div>
+        <span id="txt-vision" class="clearance-label">비전 준비</span>
+      </div>
+    </section>
+
+    <!-- RIGHT INSTRUMENT COLUMN -->
+    <section class="col-right">
+      <div class="radar-area">
+        <div class="dist-pair">
+          <div>전방<strong id="txt-front">--- cm</strong></div>
+          <div>후방<strong id="txt-rear">--- cm</strong></div>
+        </div>
+        <svg viewBox="0 0 180 176" width="152" height="148" style="cursor:pointer;" onclick="sendAction('pet_cat')" title="클릭해서 쓰다듬기 (P)">
+          <path id="us-f3" d="M 48 28 Q 90 8 132 28" fill="none" stroke="#222834" stroke-width="4.5" stroke-linecap="round"/>
+          <path id="us-f2" d="M 56 40 Q 90 23 124 40" fill="none" stroke="#222834" stroke-width="4.5" stroke-linecap="round"/>
+          <path id="us-f1" d="M 65 52 Q 90 40 115 52" fill="none" stroke="#222834" stroke-width="4.5" stroke-linecap="round"/>
+
+          <rect x="65" y="60" width="50" height="58" rx="13" fill="#171b23" stroke="#475166" stroke-width="1.75"/>
+          <polygon points="71,68 77,60 81,69" fill="#9aa3b2" opacity="0.55"/>
+          <polygon points="109,68 103,60 99,69" fill="#9aa3b2" opacity="0.55"/>
+          <rect x="73" y="72" width="34" height="15" rx="4" fill="#0b0d10" stroke="#323948" stroke-width="1"/>
+          <rect x="59" y="66" width="5" height="13" rx="2" fill="#646e7f"/>
+          <rect x="116" y="66" width="5" height="13" rx="2" fill="#646e7f"/>
+          <rect x="59" y="100" width="5" height="13" rx="2" fill="#646e7f"/>
+          <rect x="116" y="100" width="5" height="13" rx="2" fill="#646e7f"/>
+          <rect id="tail-l" x="70" y="115" width="11" height="2.8" rx="1" fill="#323948"/>
+          <rect id="tail-r" x="99" y="115" width="11" height="2.8" rx="1" fill="#323948"/>
+
+          <path id="us-r1" d="M 65 130 Q 90 142 115 130" fill="none" stroke="#222834" stroke-width="4.5" stroke-linecap="round"/>
+          <path id="us-r2" d="M 56 142 Q 90 159 124 142" fill="none" stroke="#222834" stroke-width="4.5" stroke-linecap="round"/>
+          <path id="us-r3" d="M 48 154 Q 90 174 132 154" fill="none" stroke="#222834" stroke-width="4.5" stroke-linecap="round"/>
+        </svg>
+      </div>
+
+      <div id="cat-row" class="cat-row" onclick="sendAction('pet_cat')" title="클릭해서 쓰다듬기 (3번 연속: 골골송) [P]">
+        <div id="cat-face" class="cat-face">=^.^=</div>
+        <div class="cat-meta">
+          <div id="cat-text" class="cat-text">CAT CAR</div>
+          <div class="cat-hint">쓰다듬기 [P]</div>
+        </div>
+      </div>
+
+      <div class="steer-section">
+        <div class="steer-row">
+          <svg id="wheel-svg" class="steer-wheel" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/>
+            <line x1="3.5" y1="12" x2="10" y2="12"/><line x1="14" y1="12" x2="20.5" y2="12"/>
+            <line x1="12" y1="14" x2="12" y2="20.5"/><line x1="12" y1="3" x2="12" y2="5.5" stroke="#f59e0b" stroke-width="2.2"/>
+          </svg>
+          <div style="text-align:right;">
+            <div id="steer-val" class="steer-val">중앙 0°</div>
+            <div id="txt-comm" style="font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums;">TX 0 / RX 0</div>
+          </div>
+        </div>
+        <div class="steer-track">
+          <div class="steer-center-mark"></div>
+          <div id="steer-thumb" class="steer-thumb"></div>
+        </div>
+      </div>
+
+      <div class="objects-section">
+        <div class="section-head">
+          <span class="section-label">탐지 객체</span>
+          <span id="txt-yolo" class="section-label" style="color:var(--ink-3);">YOLOv8n</span>
+        </div>
+        <div id="obj-list" class="obj-list">
+          <span class="obj-none">전방 장애물 없음</span>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- BOTTOM TACTILE DOCK -->
+  <footer class="dock">
+    <div class="dock-group">
+      <button id="btn-auto" class="ctrl-btn primary" onclick="sendAction('toggle_auto')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 20l8-4 8 4L12 2z"/></svg>
+        <span>자율주행</span>
+      </button>
+      <button id="btn-demo" class="ctrl-btn" onclick="sendAction('toggle_demo')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>데모 모드</span>
+      </button>
+      <button id="btn-kb" class="ctrl-btn" onclick="sendAction('toggle_keyboard')">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M6 8h.01M10 8h.01M14 8h.01M18 8h.01M8 12h.01M12 12h.01M16 12h.01M7 16h10"/></svg>
+        <span>키보드 주행</span>
+      </button>
+    </div>
+
+    <div class="dock-group">
+      <button id="btn-sign" class="ctrl-btn on" onclick="sendAction('toggle_sign')">표지판</button>
+      <button id="btn-yolo" class="ctrl-btn on" onclick="sendAction('toggle_yolo')">장애물</button>
+      <button id="btn-led" class="ctrl-btn" onclick="sendAction('toggle_led')">전조등</button>
+      <button id="btn-rot" class="ctrl-btn" onclick="sendAction('rotate_90')">회전 0°</button>
+      <button class="ctrl-btn" onclick="sendAction('horn')">경적</button>
+      <button class="ctrl-btn" onclick="sendAction('snapshot')">스냅샷</button>
+    </div>
+  </footer>
+</div>
+
+<!-- SETTINGS SLIDE-OVER DRAWER -->
+<div id="drawer-bg" class="drawer-backdrop" onclick="closeDrawer()"></div>
+<aside id="drawer" class="drawer" role="dialog" aria-label="상세 설정">
+  <div class="drawer-head">
+    <div class="drawer-title">상세 설정</div>
+    <button class="icon-btn" onclick="closeDrawer()">닫기</button>
+  </div>
+
+  <div class="drawer-tabs">
+    <button class="tab-btn active" onclick="switchTab('drive', this)">주행·데모</button>
+    <button class="tab-btn" onclick="switchTab('ai', this)">자율주행</button>
+    <button class="tab-btn" onclick="switchTab('conn', this)">연결·카메라</button>
+    <button class="tab-btn" onclick="switchTab('audio', this)">핸들·소리</button>
+  </div>
+
+  <div class="drawer-body">
+    <!-- TAB 1: DRIVE & DEMO -->
+    <div id="tab-drive" class="tab-pane active">
+      <div class="set-group">
+        <div class="set-group-title">자동차 없이 체험하기</div>
+        <div class="set-desc">ESP32나 아두이노가 없어도 가상 도로와 차량 물리로 모든 기능을 테스트합니다.</div>
+        <div class="field-row">
+          <span class="field-label">데모 모드 (자동 표지판·장애물 코스)</span>
+          <label class="switch"><input id="s-demo" type="checkbox" onchange="pushPartial()" /><span class="switch-track"></span></label>
+        </div>
+        <div class="field-row">
+          <span class="field-label">데모 시나리오</span>
+          <select id="s-scenario" onchange="pushPartial()">
+            <option value="mixed">복합 코스 (표지판 + 장애물)</option>
+            <option value="slalom">장애물 연속 회피</option>
+            <option value="highway">고속 순항 (표지판 속도 변화)</option>
+            <option value="parking">후진 주차 센서 테스트</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <span class="field-label">키보드 주행 (WASD / 방향키 + Q/E 기어)</span>
+          <label class="switch"><input id="s-keyboard" type="checkbox" onchange="pushPartial()" /><span class="switch-track"></span></label>
+        </div>
+        <div class="field-row">
+          <span class="field-label">가상 차량 물리 시뮬레이터 사용</span>
+          <label class="switch"><input id="s-virtual" type="checkbox" onchange="pushPartial()" /><span class="switch-track"></span></label>
+        </div>
+        <div class="field-row">
+          <span class="field-label">조종 입력 우선순위</span>
+          <select id="s-ctrl-src" onchange="pushPartial()">
+            <option value="auto">자동 (키보드 + T98)</option>
+            <option value="keyboard">키보드 전용</option>
+            <option value="wheel">T98 핸들 전용</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <div class="set-group-title">가상 이벤트 즉시 테스트</div>
+        <div class="field-label">가상 속도 표지판 투입</div>
+        <div class="chip-grid">
+          <button class="mini-btn" onclick="injectSign(20)">20</button>
+          <button class="mini-btn" onclick="injectSign(30)">30</button>
+          <button class="mini-btn" onclick="injectSign(50)">50</button>
+          <button class="mini-btn" onclick="injectSign(80)">80</button>
+          <button class="mini-btn" onclick="injectSign(100)">100</button>
+          <button class="mini-btn" onclick="sendAction('reset_sign')">초기화</button>
+        </div>
+        <div class="field-label" style="margin-top:4px;">가상 장애물 배치</div>
+        <div class="chip-grid">
+          <button class="mini-btn" onclick="injectObs(-0.35, 'cone')">좌측 장애물</button>
+          <button class="mini-btn" onclick="injectObs(0.0, 'box')">정면 장애물</button>
+          <button class="mini-btn" onclick="injectObs(0.35, 'chair')">우측 장애물</button>
+        </div>
+      </div>
+
+      <div class="set-group">
+        <div class="set-group-title">가상 초음파 센서 거리 강제 설정</div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">전방 거리 (-1 = 자동)</span><span id="v-mf" class="field-val">자동</span></div>
+          <input id="s-mf" type="range" min="-1" max="120" value="-1" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">후방 거리 (-1 = 자동)</span><span id="v-mr" class="field-val">자동</span></div>
+          <input id="s-mr" type="range" min="-1" max="120" value="-1" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2: AUTONOMOUS & AI -->
+    <div id="tab-ai" class="tab-pane">
+      <div class="set-group">
+        <div class="set-group-title">표지판 속도 → 모터 출력(%) 매핑</div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">표지판 미인식 시 기본 출력</span><span id="v-def-spd" class="field-val">48%</span></div>
+          <input id="s-def-spd" type="range" min="35" max="90" value="48" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">표지판 20 → 출력</span><span id="v-m20" class="field-val">45%</span></div>
+          <input id="s-m20" type="range" min="35" max="100" value="45" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">표지판 30 → 출력</span><span id="v-m30" class="field-val">52%</span></div>
+          <input id="s-m30" type="range" min="35" max="100" value="52" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">표지판 50 → 출력</span><span id="v-m50" class="field-val">68%</span></div>
+          <input id="s-m50" type="range" min="35" max="100" value="68" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">표지판 80 → 출력</span><span id="v-m80" class="field-val">92%</span></div>
+          <input id="s-m80" type="range" min="35" max="100" value="92" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">표지판 100 → 출력</span><span id="v-m100" class="field-val">100%</span></div>
+          <input id="s-m100" type="range" min="35" max="100" value="100" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+      </div>
+
+      <div class="set-group">
+        <div class="set-group-title">장애물 회피 · 객체 인식 파라미터</div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">YOLO 인식 신뢰도 임계값</span><span id="v-yconf" class="field-val">0.35</span></div>
+          <input id="s-yconf" type="range" min="0.15" max="0.85" step="0.05" value="0.35" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">회피 조향 민감도</span><span id="v-sgain" class="field-val">0.85</span></div>
+          <input id="s-sgain" type="range" min="0.30" max="1.25" step="0.05" value="0.85" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">조향 부드러움 (낮을수록 부드러움)</span><span id="v-salpha" class="field-val">0.32</span></div>
+          <input id="s-salpha" type="range" min="0.10" max="0.80" step="0.02" value="0.32" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">초음파 정지 거리</span><span id="v-ustop" class="field-val">22 cm</span></div>
+          <input id="s-ustop" type="range" min="12" max="40" value="22" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">초음파 감속 시작 거리</span><span id="v-uslow" class="field-val">58 cm</span></div>
+          <input id="s-uslow" type="range" min="30" max="100" value="58" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">표지판 확정 연속 프레임 수</span><span id="v-hits" class="field-val">2 회</span></div>
+          <input id="s-hits" type="range" min="1" max="5" value="2" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="field-row">
+          <span class="field-label">정면 막힘 시 자동 후진 탈출</span>
+          <label class="switch"><input id="s-revesc" type="checkbox" checked onchange="pushPartial()" /><span class="switch-track"></span></label>
+        </div>
+        <div class="field-row">
+          <span class="field-label">바닥 윤곽 보조 장애물 감지</span>
+          <label class="switch"><input id="s-floor" type="checkbox" checked onchange="pushPartial()" /><span class="switch-track"></span></label>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3: CONNECTION & CAMERA -->
+    <div id="tab-conn" class="tab-pane">
+      <div class="set-group">
+        <div class="set-group-title">카메라 입력 소스</div>
+        <div class="field-row">
+          <span class="field-label">영상 소스</span>
+          <select id="s-camsrc" onchange="pushPartial()">
+            <option value="esp32">ESP32-CAM Wi-Fi (192.168.4.1)</option>
+            <option value="webcam">맥북 내장 웹캠 (표지판·YOLO 테스트)</option>
+            <option value="demo">가상 데모 도로 카메라</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <span class="field-label">카메라 회전</span>
+          <select id="s-rot" onchange="pushPartial()">
+            <option value="0">0° (기본)</option>
+            <option value="90">90° (시계 방향)</option>
+            <option value="180">180° (상하 반전)</option>
+            <option value="270">270° (반시계 90°)</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <span class="field-label">상하 반전</span>
+          <label class="switch"><input id="s-flipv" type="checkbox" onchange="pushPartial()" /><span class="switch-track"></span></label>
+        </div>
+        <div class="field-row">
+          <span class="field-label">좌우 반전</span>
+          <label class="switch"><input id="s-fliph" type="checkbox" onchange="pushPartial()" /><span class="switch-track"></span></label>
+        </div>
+        <div class="field-row">
+          <span class="field-label">ESP32 해상도</span>
+          <select id="s-espres" onchange="pushPartial()">
+            <option value="cif">CIF (400×296, 최고 안정 권장)</option>
+            <option value="qvga">QVGA (320×240, 초경량)</option>
+            <option value="hvga">HVGA (480×320, 균형)</option>
+            <option value="vga">VGA (640×480, 고화질)</option>
+          </select>
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">ESP32 JPEG 압축률 (20~24 권장)</span><span id="v-espq" class="field-val">20</span></div>
+          <input id="s-espq" type="range" min="10" max="32" value="20" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+      </div>
+
+      <div class="set-group">
+        <div class="set-group-title">차량 제어 통신</div>
+        <div class="field-row">
+          <span class="field-label">아두이노 연결 방식</span>
+          <select id="s-tpref" onchange="pushPartial()">
+            <option value="auto">자동 (Wi-Fi 우선 → USB 자동)</option>
+            <option value="wifi">ESP32 Wi-Fi 전용</option>
+            <option value="usb">아두이노 USB 직결 전용</option>
+            <option value="virtual">가상 차량 전용 (하드웨어 차단)</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <span class="field-label">ESP32 IP 주소</span>
+          <input id="s-espip" type="text" value="192.168.4.1" style="width:140px;" onchange="pushPartial()" />
+        </div>
+        <div class="field-row">
+          <span class="field-label">UDP 제어 포트</span>
+          <input id="s-udpport" type="number" value="4210" style="width:100px;" onchange="pushPartial()" />
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">패킷 전송 주기</span><span id="v-hz" class="field-val">50 Hz</span></div>
+          <input id="s-hz" type="range" min="20" max="100" step="5" value="50" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 4: WHEEL & AUDIO -->
+    <div id="tab-audio" class="tab-pane">
+      <div class="set-group">
+        <div class="set-group-title">T98 레이싱 휠 설정</div>
+        <div class="field-row">
+          <span class="field-label">자율주행 토글 버튼 (1·2·9·10 제외)</span>
+          <select id="s-autobtn" onchange="pushPartial()">
+            <option value="3">3번 버튼</option>
+            <option value="4">4번 버튼</option>
+            <option value="5">5번 버튼</option>
+            <option value="6">6번 버튼</option>
+            <option value="7">7번 버튼</option>
+            <option value="8">8번 버튼</option>
+            <option value="11">11번 버튼</option>
+            <option value="12">12번 버튼</option>
+            <option value="13">13번 버튼</option>
+          </select>
+        </div>
+        <div class="field-row">
+          <span class="field-label">핸들 좌우 반전</span>
+          <label class="switch"><input id="s-stinv" type="checkbox" onchange="pushPartial()" /><span class="switch-track"></span></label>
+        </div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">자율주행 중 브레이크 개입 민감도</span><span id="v-brkth" class="field-val">6000</span></div>
+          <input id="s-brkth" type="range" min="2000" max="25000" step="1000" value="6000" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+      </div>
+
+      <div class="set-group">
+        <div class="set-group-title">맥북 사운드 출력</div>
+        <div class="slider-row">
+          <div class="field-row"><span class="field-label">마스터 볼륨</span><span id="v-vol" class="field-val">85%</span></div>
+          <input id="s-vol" type="range" min="0" max="100" value="85" oninput="updateRangeLabels(); pushPartial();" />
+        </div>
+        <div class="field-label" style="margin-top:4px;">효과음 테스트</div>
+        <div class="chip-grid">
+          <button class="mini-btn" onclick="testSound('ready')">준비 야옹</button>
+          <button class="mini-btn" onclick="testSound('touch')">냐옹</button>
+          <button class="mini-btn" onclick="testSound('purr')">골골송</button>
+          <button class="mini-btn" onclick="testSound('horn')">경적 빵빵</button>
+          <button class="mini-btn" onclick="testSound('obstacle')">화난 야옹</button>
+          <button class="mini-btn" onclick="testSound('cruise_on')">크루즈 ON</button>
+          <button class="mini-btn" onclick="testSound('cruise_off')">크루즈 OFF</button>
+          <button class="mini-btn" onclick="testSound('rear_mid')">후진 삐</button>
+          <button class="mini-btn" onclick="testSound('rear_close')">후진 연속음</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="drawer-foot">
+    <button class="btn-reset" onclick="resetDefaults()">기본값 복원</button>
+    <button class="btn-save" onclick="saveSettings()">설정 저장</button>
+  </div>
+</aside>
+
+<script>
+  // ===== CALIBRATED AUTOMOTIVE DIAL =====
+  const CX = 120, CY = 122, R = 92, START_A = -126, END_A = 126;
+  function polar(cx, cy, r, deg) {
+    const rad = (deg - 90) * Math.PI / 180;
+    return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+  }
+  function arcPath(cx, cy, r, a0, a1) {
+    const s = polar(cx, cy, r, a1), e = polar(cx, cy, r, a0);
+    const large = (a1 - a0) <= 180 ? "0" : "1";
+    return `M ${s.x} ${s.y} A ${r} ${r} 0 ${large} 0 ${e.x} ${e.y}`;
+  }
+  document.getElementById("dial-bg").setAttribute("d", arcPath(CX, CY, R, START_A, END_A));
+
+  const ticks = document.getElementById("dial-ticks");
+  for (let i = 0; i <= 20; i++) {
+    const major = i % 2 === 0;
+    const a = START_A + (END_A - START_A) * (i / 20);
+    const p1 = polar(CX, CY, R - 11, a);
+    const p2 = polar(CX, CY, R - (major ? 19 : 15), a);
+    const l = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    l.setAttribute("x1", p1.x); l.setAttribute("y1", p1.y);
+    l.setAttribute("x2", p2.x); l.setAttribute("y2", p2.y);
+    l.setAttribute("stroke", i >= 16 ? "#ef4444" : (major ? "#646e7f" : "#2d3442"));
+    l.setAttribute("stroke-width", major ? "1.8" : "1.1");
+    ticks.appendChild(l);
+  }
+
+  function updateDial(pct, isAuto) {
+    const c = Math.max(0, Math.min(100, Math.abs(pct)));
+    const a = START_A + (END_A - START_A) * (c / 100);
+    const fg = document.getElementById("dial-fg");
+    fg.setAttribute("d", c < 1 ? "" : arcPath(CX, CY, R, START_A, a));
+    fg.setAttribute("stroke", c >= 82 ? "#ef4444" : (isAuto ? "#10b981" : "#f59e0b"));
+    const tip = polar(CX, CY, R - 22, a);
+    const needle = document.getElementById("dial-needle");
+    needle.setAttribute("x2", tip.x);
+    needle.setAttribute("y2", tip.y);
+    document.getElementById("dial-num").textContent = Math.round(c);
+  }
+  updateDial(0, false);
+
+  function updateArcs(prefix, cm) {
+    const a1 = document.getElementById(`us-${prefix}1`);
+    const a2 = document.getElementById(`us-${prefix}2`);
+    const a3 = document.getElementById(`us-${prefix}3`);
+    const off = "#222834";
+    if (cm < 0 || cm > 95) {
+      a1.setAttribute("stroke", off); a2.setAttribute("stroke", off); a3.setAttribute("stroke", off);
+      return;
+    }
+    a3.setAttribute("stroke", cm <= 75 ? "#10b981" : off);
+    a2.setAttribute("stroke", cm <= 48 ? "#f59e0b" : off);
+    a1.setAttribute("stroke", cm <= 24 ? "#ef4444" : off);
+  }
+
+  function setStat(id, cls, text) {
+    const el = document.getElementById(id);
+    el.className = "stat-item" + (cls ? " " + cls : "");
+    if (text !== undefined) el.querySelector("span:last-child").textContent = text;
+  }
+
+  // ===== ACTIONS & KEYBOARD DRIVING =====
+  async function sendAction(action, extra = {}) {
+    try {
+      await fetch("/api/action", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action, ...extra })
+      });
+    } catch (e) {}
+  }
+
+  function injectSign(speed) { sendAction("inject_sign", { speed }); }
+  function injectObs(lane, label) { sendAction("inject_obstacle", { lane, label }); }
+  function testSound(track) { sendAction("sound_test", { track }); }
+
+  async function setGear(g) {
+    try {
+      await fetch("/api/keyboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ set_gear: g })
+      });
+    } catch (e) {}
+  }
+
+  const kbState = { up: false, down: false, left: false, right: false };
+  let kbEnabled = false;
+  let drawerOpen = false;
+
+  async function pushKeyboard(extra = {}) {
+    try {
+      await fetch("/api/keyboard", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...kbState, ...extra })
+      });
+    } catch (e) {}
+  }
+
+  function syncKbdVisual() {
+    document.getElementById("k-w").classList.toggle("down", kbState.up);
+    document.getElementById("k-s").classList.toggle("down", kbState.down);
+    document.getElementById("k-a").classList.toggle("down", kbState.left);
+    document.getElementById("k-d").classList.toggle("down", kbState.right);
+  }
+
+  window.addEventListener("keydown", (e) => {
+    if (drawerOpen && e.target && ["INPUT", "SELECT"].includes(e.target.tagName)) return;
+    const k = e.key.toLowerCase();
+    if (k === "escape" && drawerOpen) { closeDrawer(); return; }
+    if (k === ",") { drawerOpen ? closeDrawer() : openDrawer(); return; }
+
+    if (kbEnabled) {
+      let changed = false;
+      if (k === "w" || e.key === "ArrowUp")    { e.preventDefault(); if (!kbState.up)    { kbState.up = true; changed = true; } }
+      if (k === "s" || e.key === "ArrowDown")  { e.preventDefault(); if (!kbState.down)  { kbState.down = true; changed = true; } }
+      if (k === "a" || e.key === "ArrowLeft")  { e.preventDefault(); if (!kbState.left)  { kbState.left = true; changed = true; } }
+      if (k === "d" || e.key === "ArrowRight") { e.preventDefault(); if (!kbState.right) { kbState.right = true; changed = true; } }
+      if (changed) { syncKbdVisual(); pushKeyboard(); return; }
+      if (k === "e") { pushKeyboard({ gear_up: true }); return; }
+      if (k === "q") { pushKeyboard({ gear_down: true }); return; }
+    }
+
+    if (e.code === "Space") { e.preventDefault(); sendAction("toggle_auto"); }
+    else if (k === "l") sendAction("toggle_led");
+    else if (k === "r") sendAction("reset_sign");
+    else if (k === "h") sendAction("horn");
+    else if (k === "p") sendAction("pet_cat");
+    else if (k === "m") sendAction("toggle_sound");
+  });
+
+  window.addEventListener("keyup", (e) => {
+    const k = e.key.toLowerCase();
+    let changed = false;
+    if (k === "w" || e.key === "ArrowUp")    { kbState.up = false; changed = true; }
+    if (k === "s" || e.key === "ArrowDown")  { kbState.down = false; changed = true; }
+    if (k === "a" || e.key === "ArrowLeft")  { kbState.left = false; changed = true; }
+    if (k === "d" || e.key === "ArrowRight") { kbState.right = false; changed = true; }
+    if (changed) { syncKbdVisual(); pushKeyboard(); }
+  });
+
+  window.addEventListener("blur", () => {
+    if (kbState.up || kbState.down || kbState.left || kbState.right) {
+      kbState.up = kbState.down = kbState.left = kbState.right = false;
+      syncKbdVisual();
+      pushKeyboard();
+    }
+  });
+
+  // ===== SETTINGS DRAWER =====
+  function switchTab(name, btn) {
+    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById(`tab-${name}`).classList.add("active");
+  }
+
+  async function openDrawer() {
+    drawerOpen = true;
+    document.getElementById("drawer").classList.add("open");
+    document.getElementById("drawer-bg").classList.add("open");
+    document.getElementById("btn-settings").classList.add("active");
+    await loadSettingsIntoUI();
+  }
+
+  function closeDrawer() {
+    drawerOpen = false;
+    document.getElementById("drawer").classList.remove("open");
+    document.getElementById("drawer-bg").classList.remove("open");
+    document.getElementById("btn-settings").classList.remove("active");
+  }
+
+  function updateRangeLabels() {
+    const mf = Number(document.getElementById("s-mf").value);
+    const mr = Number(document.getElementById("s-mr").value);
+    document.getElementById("v-mf").textContent = mf < 0 ? "자동" : `${mf} cm`;
+    document.getElementById("v-mr").textContent = mr < 0 ? "자동" : `${mr} cm`;
+    document.getElementById("v-def-spd").textContent = `${document.getElementById("s-def-spd").value}%`;
+    document.getElementById("v-m20").textContent = `${document.getElementById("s-m20").value}%`;
+    document.getElementById("v-m30").textContent = `${document.getElementById("s-m30").value}%`;
+    document.getElementById("v-m50").textContent = `${document.getElementById("s-m50").value}%`;
+    document.getElementById("v-m80").textContent = `${document.getElementById("s-m80").value}%`;
+    document.getElementById("v-m100").textContent = `${document.getElementById("s-m100").value}%`;
+    document.getElementById("v-yconf").textContent = Number(document.getElementById("s-yconf").value).toFixed(2);
+    document.getElementById("v-sgain").textContent = Number(document.getElementById("s-sgain").value).toFixed(2);
+    document.getElementById("v-salpha").textContent = Number(document.getElementById("s-salpha").value).toFixed(2);
+    document.getElementById("v-ustop").textContent = `${document.getElementById("s-ustop").value} cm`;
+    document.getElementById("v-uslow").textContent = `${document.getElementById("s-uslow").value} cm`;
+    document.getElementById("v-hits").textContent = `${document.getElementById("s-hits").value} 회`;
+    document.getElementById("v-espq").textContent = document.getElementById("s-espq").value;
+    document.getElementById("v-hz").textContent = `${document.getElementById("s-hz").value} Hz`;
+    document.getElementById("v-brkth").textContent = document.getElementById("s-brkth").value;
+    document.getElementById("v-vol").textContent = `${document.getElementById("s-vol").value}%`;
+  }
+
+  async function loadSettingsIntoUI() {
+    try {
+      const res = await fetch("/api/settings", { cache: "no-store" });
+      const d = await res.json();
+      document.getElementById("s-demo").checked = !!d.drive.demo;
+      document.getElementById("s-scenario").value = d.drive.demo_scenario;
+      document.getElementById("s-keyboard").checked = !!d.drive.keyboard;
+      document.getElementById("s-virtual").checked = !!d.drive.virtual_car;
+      document.getElementById("s-ctrl-src").value = d.drive.control_source;
+      document.getElementById("s-mf").value = d.drive.manual_front_cm;
+      document.getElementById("s-mr").value = d.drive.manual_rear_cm;
+
+      document.getElementById("s-def-spd").value = Math.round(d.ai.default_auto_speed_percent);
+      const sm = d.ai.speed_to_percent || {};
+      if (sm["20"] !== undefined) document.getElementById("s-m20").value = sm["20"];
+      if (sm["30"] !== undefined) document.getElementById("s-m30").value = sm["30"];
+      if (sm["50"] !== undefined) document.getElementById("s-m50").value = sm["50"];
+      if (sm["80"] !== undefined) document.getElementById("s-m80").value = sm["80"];
+      if (sm["100"] !== undefined) document.getElementById("s-m100").value = sm["100"];
+      document.getElementById("s-yconf").value = d.ai.yolo_conf;
+      document.getElementById("s-sgain").value = d.ai.steer_gain;
+      document.getElementById("s-salpha").value = d.ai.steer_smooth_alpha;
+      document.getElementById("s-ustop").value = d.ai.ultrasonic_stop_cm;
+      document.getElementById("s-uslow").value = d.ai.ultrasonic_slow_cm;
+      document.getElementById("s-hits").value = d.ai.confirm_hits;
+      document.getElementById("s-revesc").checked = !!d.ai.allow_reverse_escape;
+      document.getElementById("s-floor").checked = !!d.ai.use_visual_floor_fallback;
+
+      document.getElementById("s-camsrc").value = d.connection.camera_source;
+      document.getElementById("s-rot").value = String(d.connection.rotate_deg || 0);
+      document.getElementById("s-flipv").checked = !!d.connection.flip_v;
+      document.getElementById("s-fliph").checked = !!d.connection.flip_h;
+      document.getElementById("s-espres").value = d.connection.esp_res;
+      document.getElementById("s-espq").value = d.connection.esp_quality;
+      document.getElementById("s-tpref").value = d.connection.transport_pref;
+      document.getElementById("s-espip").value = d.connection.esp_ip;
+      document.getElementById("s-udpport").value = d.connection.udp_port;
+      document.getElementById("s-hz").value = d.connection.send_hz;
+
+      document.getElementById("s-autobtn").value = String(d.wheel_audio.auto_button);
+      document.getElementById("s-stinv").checked = !!d.wheel_audio.steer_invert;
+      document.getElementById("s-brkth").value = d.wheel_audio.brake_override_threshold;
+      document.getElementById("s-vol").value = d.wheel_audio.volume;
+      updateRangeLabels();
+    } catch (e) {}
+  }
+
+  function collectSettings(persist = false) {
+    return {
+      persist,
+      drive: {
+        demo: document.getElementById("s-demo").checked,
+        demo_scenario: document.getElementById("s-scenario").value,
+        keyboard: document.getElementById("s-keyboard").checked,
+        virtual_car: document.getElementById("s-virtual").checked,
+        control_source: document.getElementById("s-ctrl-src").value,
+        manual_front_cm: Number(document.getElementById("s-mf").value),
+        manual_rear_cm: Number(document.getElementById("s-mr").value),
+      },
+      ai: {
+        default_auto_speed_percent: Number(document.getElementById("s-def-spd").value),
+        speed_to_percent: {
+          "10": 40,
+          "20": Number(document.getElementById("s-m20").value),
+          "30": Number(document.getElementById("s-m30").value),
+          "40": Math.round((Number(document.getElementById("s-m30").value) + Number(document.getElementById("s-m50").value)) / 2),
+          "50": Number(document.getElementById("s-m50").value),
+          "60": Math.round(Number(document.getElementById("s-m50").value) + (Number(document.getElementById("s-m80").value) - Number(document.getElementById("s-m50").value)) * 0.35),
+          "70": Math.round(Number(document.getElementById("s-m50").value) + (Number(document.getElementById("s-m80").value) - Number(document.getElementById("s-m50").value)) * 0.68),
+          "80": Number(document.getElementById("s-m80").value),
+          "90": Math.round((Number(document.getElementById("s-m80").value) + Number(document.getElementById("s-m100").value)) / 2),
+          "100": Number(document.getElementById("s-m100").value),
+        },
+        yolo_conf: Number(document.getElementById("s-yconf").value),
+        steer_gain: Number(document.getElementById("s-sgain").value),
+        steer_smooth_alpha: Number(document.getElementById("s-salpha").value),
+        ultrasonic_stop_cm: Number(document.getElementById("s-ustop").value),
+        ultrasonic_slow_cm: Number(document.getElementById("s-uslow").value),
+        confirm_hits: Number(document.getElementById("s-hits").value),
+        allow_reverse_escape: document.getElementById("s-revesc").checked,
+        use_visual_floor_fallback: document.getElementById("s-floor").checked,
+      },
+      connection: {
+        camera_source: document.getElementById("s-camsrc").value,
+        rotate_deg: Number(document.getElementById("s-rot").value || 0),
+        flip_v: document.getElementById("s-flipv").checked,
+        flip_h: document.getElementById("s-fliph").checked,
+        esp_res: document.getElementById("s-espres").value,
+        esp_quality: Number(document.getElementById("s-espq").value),
+        transport_pref: document.getElementById("s-tpref").value,
+        esp_ip: document.getElementById("s-espip").value,
+        udp_port: Number(document.getElementById("s-udpport").value),
+        send_hz: Number(document.getElementById("s-hz").value),
+      },
+      wheel_audio: {
+        auto_button: Number(document.getElementById("s-autobtn").value),
+        steer_invert: document.getElementById("s-stinv").checked,
+        brake_override_threshold: Number(document.getElementById("s-brkth").value),
+        volume: Number(document.getElementById("s-vol").value),
+      },
+    };
+  }
+
+  let pushTimer = null;
+  function pushPartial() {
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(async () => {
+      try {
+        await fetch("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(collectSettings(false))
+        });
+      } catch (e) {}
+    }, 60);
+  }
+
+  async function saveSettings() {
+    try {
+      await fetch("/api/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(collectSettings(true))
+      });
+    } catch (e) {}
+  }
+
+  async function resetDefaults() {
+    await sendAction("reset_defaults");
+    await loadSettingsIntoUI();
+  }
+
+  // ===== REALTIME TELEMETRY LOOP =====
+  const STATE_KO = {
+    CRUISE: "전방 양호 · 순항",
+    AVOID_LEFT: "좌측 회피 조향",
+    AVOID_RIGHT: "우측 회피 조향",
+    STOP: "긴급 정지",
+    REVERSE_ESCAPE: "장애물 후진 탈출",
+    STANDBY: "대기 중",
+  };
+
+  function drawAdasOverlay(s) {
+    const cvs = document.getElementById("adas-canvas");
+    if (!cvs) return;
+    const rect = cvs.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width));
+    const h = Math.max(1, Math.round(rect.height));
+    if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; }
+    const ctx = cvs.getContext("2d");
+    ctx.clearRect(0, 0, w, h);
+
+    // GPU CSS flip for zero-copy raw ESP32 stream
+    const imgEl = document.getElementById("cam-img");
+    if (s.camera_source === "esp32") {
+      const sx = s.flags.flip_h ? -1 : 1;
+      const sy = s.flags.flip_v ? -1 : 1;
+      imgEl.style.transform = (sx === -1 || sy === -1) ? `scale(${sx}, ${sy})` : "";
+    } else {
+      imgEl.style.transform = "";
+    }
+
+    if (!s.cam_connected) return;
+
+    // 1. Subtle OEM trajectory guide rails
+    const isAuto = s.mode === "AUTO";
+    const shift = (s.steer_norm || 0) * (w * 0.20);
+    ctx.save();
+    ctx.strokeStyle = isAuto ? "rgba(16, 185, 129, 0.72)" : "rgba(245, 158, 11, 0.52)";
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "round";
+    ctx.beginPath();
+    ctx.moveTo(w * 0.16, h);
+    ctx.quadraticCurveTo(w * 0.28 + shift * 0.4, h * 0.78, w * 0.37 + shift, h * 0.62);
+    ctx.moveTo(w * 0.84, h);
+    ctx.quadraticCurveTo(w * 0.72 + shift * 0.4, h * 0.78, w * 0.63 + shift, h * 0.62);
+    ctx.stroke();
+
+    // 2. YOLO obstacle boxes (vector crisp, zero JPEG re-encode!)
+    if (s.flags.yolo && s.obstacles) {
+      ctx.font = "600 11px -apple-system, sans-serif";
+      for (const ob of s.obstacles) {
+        if (!ob.bbox) continue;
+        const [bx1, by1, bx2, by2] = ob.bbox;
+        const x = bx1 * w, y = by1 * h, bw = (bx2 - bx1) * w, bh = (by2 - by1) * h;
+        const col = ob.danger >= 0.7 ? "#ef4444" : "#f59e0b";
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, bw, bh);
+        const label = `${ob.label} ${Math.round(ob.conf * 100)}%`;
+        const tw = ctx.measureText(label).width + 10;
+        ctx.fillStyle = col;
+        ctx.fillRect(x, Math.max(0, y - 18), tw, 18);
+        ctx.fillStyle = "#0b0d10";
+        ctx.fillText(label, x + 5, Math.max(13, y - 5));
+      }
+    }
+
+    // 3. Speed sign boxes
+    if (s.flags.sign && s.sign_boxes) {
+      ctx.font = "700 12px -apple-system, sans-serif";
+      for (const sb of s.sign_boxes) {
+        if (!sb.bbox) continue;
+        const [bx1, by1, bx2, by2] = sb.bbox;
+        const x = bx1 * w, y = by1 * h, bw = (bx2 - bx1) * w, bh = (by2 - by1) * h;
+        ctx.strokeStyle = "#f8fafc";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(x, y, bw, bh);
+        const label = `속도 ${sb.speed}`;
+        const tw = ctx.measureText(label).width + 10;
+        ctx.fillStyle = "#171b23";
+        ctx.fillRect(x, Math.max(0, y - 20), tw, 20);
+        ctx.fillStyle = "#f8fafc";
+        ctx.fillText(label, x + 5, Math.max(14, y - 6));
+      }
+    }
+    ctx.restore();
+  }
+
+  let prevCamConn = false;
+  async function poll() {
+    try {
+      const res = await fetch("/api/state", { cache: "no-store" });
+      if (!res.ok) return;
+      const s = await res.json();
+      if (!s || !s.flags) return;
+
+      const isAuto = s.mode === "AUTO";
+      kbEnabled = !!s.flags.keyboard;
+
+      // Turn signals
+      document.getElementById("turn-l").classList.toggle("on", s.blinker === -1);
+      document.getElementById("turn-r").classList.toggle("on", s.blinker === 1);
+
+      // Top telemetry strip
+      const camTxt = s.camera_source === "demo" ? "가상 도로" :
+                     s.camera_source === "webcam" ? `맥북 웹캠 ${s.cam_fps.toFixed(0)}fps` :
+                     (s.cam_connected ? `ESP32 ${s.cam_fps.toFixed(0)}fps · ${Math.round(s.cam_kb || 0)}KB` : "ESP32 대기");
+      setStat("st-cam", s.cam_connected ? "ok" : "", camTxt);
+      if (s.cam_connected && !prevCamConn) {
+        // Ensure WKWebView img tag re-attaches cleanly after Wi-Fi reconnect
+        document.getElementById("cam-img").src = `/video_feed?t=${Date.now()}`;
+      }
+      prevCamConn = !!s.cam_connected;
+      drawAdasOverlay(s);
+
+      const linkMap = {
+        WIFI: ["ok", "나노 Wi-Fi"],
+        USB: ["ok", "나노 USB"],
+        DEMO: ["amber", "데모 시뮬레이션"],
+        VIRTUAL: ["amber", "가상 차량"],
+        USB_INIT: ["amber", "USB 초기화"],
+        NONE: ["", "차량 미연결"],
+      };
+      const [lCls, lTxt] = linkMap[s.nano_link] || ["", "차량 미연결"];
+      setStat("st-nano", s.nano_blocked ? "danger" : lCls, s.nano_blocked ? "장애물 차단" : lTxt);
+      setStat("st-wheel", s.wheel_connected ? "ok" : "", s.wheel_connected ? "T98 연결됨" : (kbEnabled ? "키보드 조종" : "T98 미연결"));
+      setStat("st-brake", s.brake_on ? "danger" : "");
+      setStat("st-cruise", s.cruise_on ? "ok" : "");
+
+      const muteBtn = document.getElementById("btn-mute");
+      muteBtn.classList.toggle("muted", !s.flags.sound);
+      document.getElementById("txt-mute").textContent = s.flags.sound ? "소리 켜짐" : "음소거";
+
+      // Dial & mode tag
+      updateDial(s.output_percent, isAuto);
+      document.getElementById("txt-target").textContent = `목표 ${Math.round(s.target_percent)}%`;
+      const tag = document.getElementById("mode-tag");
+      if (s.flags.demo) {
+        tag.className = "mode-tag demo";
+        tag.textContent = isAuto ? "데모 자율주행" : "데모 일시정지";
+      } else if (isAuto) {
+        tag.className = "mode-tag auto";
+        tag.textContent = s.nano_online ? "자율주행 (실차)" : "자율주행 (시뮬)";
+      } else {
+        tag.className = "mode-tag";
+        tag.textContent = kbEnabled ? "키보드 주행" : "수동 주행";
+      }
+
+      // Gears
+      [-1, 0, 1, 2, 3].forEach((g) => {
+        const el = document.getElementById(`g-${g}`);
+        const act = s.gear === g;
+        el.classList.toggle("active", act);
+        el.classList.toggle("gear-auto", act && isAuto && g >= 1);
+      });
+
+      // Pedals
+      document.getElementById("bar-accel").style.width = `${s.accel_pct}%`;
+      document.getElementById("txt-accel").textContent = `${s.accel_pct}%`;
+      document.getElementById("bar-brake").style.width = `${s.brake_pct}%`;
+      document.getElementById("txt-brake").textContent = `${s.brake_pct}%`;
+
+      // Center ADAS status
+      const am = document.getElementById("adas-main");
+      am.textContent = isAuto ? (STATE_KO[s.avoid_state] || s.avoid_state) : (s.cam_connected ? "주행 모니터링" : "카메라 연결 대기");
+      am.className = "adas-main " + (
+        s.avoid_state === "STOP" || s.avoid_state === "REVERSE_ESCAPE" ? "stop" :
+        s.avoid_state.startsWith("AVOID") ? "avoid" :
+        isAuto ? "cruise" : ""
+      );
+      document.getElementById("adas-sub").textContent = s.cam_connected ? s.avoid_reason : "Wi-Fi를 CatCar-ESP32에 연결하거나 데모 모드를 켜세요";
+
+      // Empty guide & Keyboard HUD
+      document.getElementById("empty-guide").classList.toggle("hidden", s.cam_connected || s.flags.demo);
+      document.getElementById("kb-hud").classList.toggle("show", kbEnabled);
+
+      // Speed sign
+      const sEl = document.getElementById("speed-sign");
+      if (s.sign_speed !== null && s.sign_speed !== undefined) {
+        sEl.classList.remove("empty");
+        document.getElementById("sign-num").textContent = s.sign_speed;
+      } else {
+        sEl.classList.add("empty");
+        document.getElementById("sign-num").textContent = "--";
+      }
+
+      // 5-Zone clearance
+      (s.sector_risks || [0,0,0,0,0]).forEach((r, idx) => {
+        const z = document.getElementById(`z-${idx}`);
+        z.style.background = r >= 0.70 ? "#ef4444" : (r >= 0.30 ? "#f59e0b" : "#10b981");
+        z.style.opacity = r >= 0.30 ? "1" : "0.42";
+      });
+      document.getElementById("txt-vision").textContent = s.yolo_active ? "YOLOv8n 활성" : "기본 감지";
+
+      // Proximity & Cat Companion
+      document.getElementById("txt-front").textContent = s.front_cm >= 0 ? `${s.front_cm} cm` : "--- cm";
+      document.getElementById("txt-rear").textContent = s.rear_cm >= 0 ? `${s.rear_cm} cm` : "--- cm";
+      updateArcs("f", s.front_cm);
+      updateArcs("r", s.rear_cm);
+      const tCol = s.brake_on ? "#ef4444" : "#323948";
+      document.getElementById("tail-l").setAttribute("fill", tCol);
+      document.getElementById("tail-r").setAttribute("fill", tCol);
+
+      const catRow = document.getElementById("cat-row");
+      catRow.className = "cat-row " + (s.cat_mood || "idle");
+      document.getElementById("cat-face").textContent = s.cat_face || "=^.^=";
+      document.getElementById("cat-text").textContent = s.cat_text || "CAT CAR";
+
+      // Steering
+      document.getElementById("wheel-svg").style.transform = `rotate(${s.steer_norm * 90}deg)`;
+      const dirTxt = s.steer_deg < -2 ? `좌 ${Math.abs(s.steer_deg)}°` : (s.steer_deg > 2 ? `우 ${s.steer_deg}°` : "중앙 0°");
+      document.getElementById("steer-val").textContent = dirTxt;
+      document.getElementById("steer-thumb").style.left = `${50 + s.steer_norm * 46}%`;
+      document.getElementById("txt-comm").textContent = `TX ${s.udp_tx} / RX ${s.udp_rx}`;
+
+      // Objects
+      const list = document.getElementById("obj-list");
+      if (s.obstacles && s.obstacles.length > 0) {
+        list.innerHTML = s.obstacles.map((o) =>
+          `<span class="obj-tag ${o.danger >= 0.7 ? 'hot' : ''}">${o.label} ${Math.round(o.conf * 100)}%</span>`
+        ).join("");
+      } else {
+        list.innerHTML = `<span class="obj-none">전방 장애물 없음</span>`;
+      }
+
+      // Dock button states
+      document.getElementById("btn-auto").classList.toggle("on", !!s.flags.auto);
+      document.getElementById("btn-demo").classList.toggle("sim-on", !!s.flags.demo);
+      document.getElementById("btn-kb").classList.toggle("sim-on", !!s.flags.keyboard);
+      document.getElementById("btn-sign").classList.toggle("on", !!s.flags.sign);
+      document.getElementById("btn-yolo").classList.toggle("on", !!s.flags.yolo);
+      document.getElementById("btn-led").classList.toggle("on", !!s.flags.led);
+      const rotDeg = Number(s.flags.rotate_deg || 0);
+      const rotBtn = document.getElementById("btn-rot");
+      rotBtn.textContent = `회전 ${rotDeg}°`;
+      rotBtn.classList.toggle("on", rotDeg !== 0);
+
+      // Toast
+      const toast = document.getElementById("toast");
+      if (s.toast) { toast.textContent = s.toast; toast.classList.add("show"); }
+      else { toast.classList.remove("show"); }
+    } catch (e) {}
+  }
+
+  setInterval(poll, 60);
+  poll();
+</script>
+</body>
+</html>
