@@ -182,14 +182,19 @@ flowchart TD
 
 ## 5. 하드웨어 설계 및 PCB 제작기 (1차 → 브레드보드 → 2차)
 
-### 5-1. 외관 디자인 제작 (6단계 · 1차 프로젝트)
-플라스틱 RC카 섀시 위에 **털 달린 고양이 외관**을 직접 제작해 결합했습니다.
-1. **3D 모델링**: 귀, 눈, 전면 LCD 입모양 그릴 및 초음파 센서 마운트 설계
-2. **3D 프린팅**: 고양이 외관 뼈대 출력
-3. **사포질**: 출력물 표면 단차 제거 및 다듬기
-4. **락카칠**: 바탕 색상을 고르게 도색
-5. **양모펠트**: 고양이 털 질감 부착 및 마감
-6. **클레이**: 이마 M자 무늬, 귀 안쪽 분홍색, 수염 디테일 완성
+### 5-1. 3D 쉘 모델링 · 간섭 검증 · 3D 프린팅 (`v1 → v10`) 및 외관 마감
+단순히 기성 바디를 씌우지 않고, **아이폰 3D 스캔 → Python(`trimesh`/`manifold3d`) & `Blender` 반복 가공(`v1 → v10`, 36개 STL) → 하체 포인트 클라우드 간섭 검증 → 다중 3D 프린터 분할·트리 서포트 보강** 과정을 거쳐 전용 고양이 쉘을 제작했습니다. ([전체 STL/GLB 파일 및 출력 가이드 → `modeling/`](modeling/README.md))
+
+1. **하부 섀시 3D 스캔 & 실측 보정**: 아이폰으로 모터·ESC·서보 장착 하부를 스캔하고 아두이노 실장 높이(`+30mm`)를 확보했으며, 실측 검증을 통해 휠베이스를 **`260mm → 최종 258mm(WB258)`**로 확정했습니다.
+2. **베이스 전환 (`BMW E24` → `미니쿠퍼 × 토토로 고양이 버스`)**: 초기 `BMW E24` 테스트 후 미니쿠퍼 쉘에 고양이 버스 컨셉을 결합한 `mini_catbus`로 최종 디자인을 확정했습니다.
+3. **전자부품 맞춤형 컷아웃 (`v1 → v6`)**: 불필요한 내부 나사 고정물 3개 제거, **전면 16×2 LCD 그릴 & 전방 초음파(`HC-SR04`)**, **후면 Ø6mm 브레이크 LED 2구 · 후방 초음파 · 꼬리용 SG90/SG180 서보 마운트**, **터치 센서(`TTP223`) 여유 홀** 가공 및 귀(`ears_x2`) 분리 출력 설계.
+4. **16만 포인트 간섭 검사 & 비율 최적화 (`v7 → v10`)**: 실측 보정 하체 스캔 + LCD + 초음파 PCB를 결합해 간섭 없음을 검증하고, 휠베이스(`258mm`)를 유지한 채 폭·높이를 **`380 × 205 × 147 mm`**로 다듬어 최종 `v10` 완성.
+5. **프린터 3종 분할 & 보강 트리 서포트**: `MakerBot Z18`(통짜 1회, 455g/42.3h) · `Replicator+` · `Sketch Sprint`(220³mm)에 맞춰 2·3분할(절단면 **Ø2.1mm 핀 구멍 6개**, `1.75mm` 필라멘트 조립 핀) 및 **Cura 5.11 CLI + 트리 서포트 기둥 보강(`Ø4→5.6mm`, 150mm↑ `Ø7mm`, 발 `Ø10mm`)** 적용 후 `4GB FAT32(MBR)` USB로 배포·출력.
+6. **외관 수작업 마감 (6단계)**: 3D 프린팅 뼈대 출력 → 사포질 → 락카칠 → 양모펠트 고양이 털 부착 → 클레이(이마 M자 무늬 · 귀 안쪽 분홍 · 수염) 완성.
+
+| `mini_catbus_v10` 3D 모델 & 치수 비교 (`380×205×147mm`) | 하체 스캔(16만 점) · LCD · 초음파 간섭 분석 |
+| :---: | :---: |
+| ![v10 프리뷰](modeling/renders/mini_catbus_v10_preview.png) | ![v10 간섭 분석](modeling/renders/mini_catbus_v10_clash_spec.png) |
 
 | 3D 모델링 초기 컨셉 | 1차 브레드보드 재구성 배선도 |
 | :---: | :---: |
@@ -298,6 +303,10 @@ catcar_autonomous/
 │   ├── virtual_sim.py         # 2.5D 가상 도로 데모 시뮬레이터
 │   ├── sound_engine.py        # CoreAudio 13종 고양이/차량 사운드 엔진
 │   └── sounds/                # 01_ready.mp3 ~ 13_rear_beep_continuous.mp3
+├── modeling/                  # 고양이 자동차 3D 쉘 모델링 최종본 (mini_catbus_v10)
+│   ├── README.md              # 프린터별 STL 목록 및 출력 가이드
+│   ├── stl/                   # Z18 통짜/트리, Replicator+, Sketch Sprint 분할 STL & GLB
+│   └── renders/               # v10 치수 비교, 16만점 하체 간섭 분석, 트리 서포트 단면 검증
 └── docs/
     ├── screenshots/           # 01~10 Retina 작동 스크린샷
     ├── hardware/              # 만능기판 실물 앞·뒷면 사진 및 인터랙티브 배선도 HTML
@@ -325,6 +334,7 @@ bash setup_mac.sh
 
 ## 8. 발표 자료 및 메타데이터
 
+- 🧊 3D 쉘 모델링 최종 파일 (`v10` STL / GLB & 출력 가이드): [modeling/README.md](modeling/README.md)
 - 📊 1차 프로젝트 발표 슬라이드 원본: [docs/presentation/catcar_presentation.pptx](docs/presentation/catcar_presentation.pptx)
 - 📐 인터랙티브 만능기판 설계도: [docs/hardware/perfboard_layout.html](docs/hardware/perfboard_layout.html)
 - 🧾 소프트웨어 구조 JSON: [docs/presentation/catcar_software_summary.json](docs/presentation/catcar_software_summary.json)
