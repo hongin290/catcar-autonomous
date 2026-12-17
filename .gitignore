@@ -1,0 +1,23 @@
+# macOS & Editor
+.DS_Store
+*.swp
+.vscode/
+
+# Python virtual environment & caches
+__pycache__/
+*.py[cod]
+pc_controller/.venv/
+.venv/
+
+# Large AI weights (auto-downloaded on first run by ultralytics)
+pc_controller/yolov8n.pt
+*.pt
+
+# Runtime snapshots, logs & compiled native artifacts
+mac_esp_app/snapshots/
+mac_esp_app/CatCar ESP32.app/
+mac_esp_app/t98_hid_reader
+*.log
+*.hex
+*.elf
+*.bin

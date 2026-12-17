@@ -1,0 +1,268 @@
+# 🐱 냥냥 달리는 고양이 자동차 (CatCar Autonomous)
+
+> **창의설계입문 RC카 프로젝트 — 팀 냥발자들**
+>
+> **팀원**: 윤나혁 · 고동현 · 김주호 · 박민준 · 박강민 · 김보현 · 최보희 · 최홍인
+
+![Platform](https://img.shields.io/badge/Platform-macOS%20(Apple%20Silicon)-111827?style=flat-square&logo=apple)
+![MCU](https://img.shields.io/badge/MCU-Arduino%20Nano%20%7C%20ESP32--CAM%20%7C%20Uno-00979D?style=flat-square&logo=arduino)
+![AI](https://img.shields.io/badge/AI-YOLOv8n%20%2B%20RapidOCR-10B981?style=flat-square)
+![UI](https://img.shields.io/badge/Cockpit-Swift%20WKWebView%20%2B%20Canvas-F59E0B?style=flat-square)
+![Tests](https://img.shields.io/badge/Unit%20Tests-10%2F10%20Passed-22C55E?style=flat-square)
+
+**RC카에 소리·표정·꼬리를 더해 반응하는 고양이 자동차**를 제작하고, 여기에 **ESP32-CAM Wi-Fi 실시간 영상 스트리밍**, **표지판 속도 인식 & 장애물 회피 AI 자율주행**, **자동차 디지털 계기판 macOS 앱**까지 통합 구현한 프로젝트입니다.
+
+| 표지판 속도 인식 자율주행 | 전방 5구역 장애물 회피 주행 |
+| :---: | :---: |
+| ![표지판 속도 인식](docs/screenshots/02_자율주행_표지판_속도인식.png) | ![장애물 회피 주행](docs/screenshots/03_자율주행_장애물_회피주행.png) |
+
+---
+
+## 목차
+1. [프로젝트 개요 및 구현 기능](#1-프로젝트-개요-및-구현-기능)
+2. [전체 시스템 아키텍처](#2-전체-시스템-아키텍처)
+3. [디지털 계기판 & 소프트웨어 작동 화면](#3-디지털-계기판--소프트웨어-작동-화면)
+4. [통신 프로토콜 (14B 제어 / 10B 텔레메트리)](#4-통신-프로토콜-14b-제어--10b-텔레메트리)
+5. [하드웨어 설계 및 만능기판 배선](#5-하드웨어-설계-및-만능기판-배선)
+6. [트러블슈팅 및 배운 점](#6-트러블슈팅-및-배운-점)
+7. [저장소 구조 및 실행 방법](#7-저장소-구조-및-실행-방법)
+8. [발표 자료 및 메타데이터](#8-발표-자료-및-메타데이터)
+
+---
+
+## 1. 프로젝트 개요 및 구현 기능
+
+### 기본 과제 (4종)
+- **3단 기어 변속 + 후진 (`R ↔ N ↔ 1 ↔ 2 ↔ 3`)**: T98 레이싱 휠 패들 쉬프트 (`1단 40~60%`, `2단 60~80%`, `3단 80~100%`, 후진 ESC 더블탭 아밍)
+- **방향지시등 LED**: 좌/우 조향 시 `400ms` 간격 점멸 (`D12`, `D10`)
+- **브레이크등 LED**: 브레이크 페달 입력 또는 초음파 자동 정지 시 점등 (`D5`)
+- **PC 연동 조작**: Thrustmaster `T98 Ferrari 296 GTB` 레이싱 휠 입력을 macOS 네이티브 `IOKit.hid` 리더(`50Hz`)로 수신해 실시간 제어
+
+### 추가 기능 (6종 — 고양이 감성 & 안전)
+- **클락션 · 크루즈 알림음 · 고양이 효과음 (13종 MP3)**: 차체 DFPlayer Mini + 맥북 CoreAudio 스피커 동시 지원
+- **전면 16×2 LCD 고양이 입모양 3종**:
+  - 평소: **살짝 웃음** (`\____________/`)
+  - 쓰다듬기(터치/버튼): **활짝 웃음** (`2.5초` / 연속 3회 골골송 `5초`)
+  - 경적(R2) 또는 장애물 감지: **송곳니가 보이는 화난 입**
+- **꼬리 서보 (`D11`)**: 정지 시 2초 주기 살랑살랑, 쓰다듬기 시 빠르게 흔들기, 주행 중 중앙 고정
+- **전방 초음파 (`A2/A3`)**: 어댑티브 크루즈(`60cm` 비례 감속) 및 `20cm` 이내 긴급 자동 제동
+- **후방 초음파 (`D7/D6`)**: `R` 기어에서 거리별 경고음 가속(`60 → 40 → 25 → 15cm`) 및 `15cm` 이내 후진 차단
+- **외관 디자인**: 3D 모델링·프린팅 뼈대 + 양모펠트 고양이 털 + 클레이 귀/눈/수염 마감
+
+### 확장 기능 — ESP32-CAM AI 자율주행 & 디지털 계기판
+- **무선 영상 & 제어**: ESP32-CAM 개방형 Wi-Fi SoftAP(`CatCar-ESP32`, 비밀번호 없음) + USB 직결 자동 폴백
+- **속도 표지판 인식 자율주행**: `RapidOCR` 기반 색상 무관 인쇄 숫자 카드(`10~100`) 인식 → 2프레임 확정 후 목표 모터 출력(`40~100%`) 자동 조절
+- **장애물 객체 인식 & 회피**: `YOLOv8n` + 바닥 윤곽 보조 감지 + 전·후방 초음파 융합 5구역 회피 조향 및 긴급 후진 탈출
+- **자동차 없는 체험 모드**: 2.5D 가상 도로 데모 시뮬레이터(4개 시나리오) + 키보드 주행(`WASD` / `Q·E` 기어)
+- **카메라 90° 회전**: 하단 독 원클릭(`0° → 90° → 180° → 270°`) 회전 시 디스플레이와 YOLO/OCR 모두 정방향 반영
+
+---
+
+## 2. 전체 시스템 아키텍처
+
+```mermaid
+flowchart LR
+  subgraph Input["운전자 입력"]
+    T98["T98 레이싱 휠\n(Swift IOKit HID 50Hz)"]
+    KB["키보드 / 데모 시뮬레이터\n(WASD + Q/E)"]
+  end
+
+  subgraph Mac["MacBook — CatCar ESP32.app"]
+    UI["디지털 계기판 UI\n(Swift WKWebView + Canvas)"]
+    AI["AI 자율주행 엔진\n(YOLOv8n + RapidOCR)"]
+    AUDIO["사운드 엔진\n(CoreAudio 13종 MP3)"]
+    TRANS["하이브리드 전송\n(Wi-Fi UDP 우선 / USB 자동)"]
+  end
+
+  subgraph Vehicle["CatCar 차체 (만능기판 v5)"]
+    ESP["ESP32-CAM\nSoftAP CatCar-ESP32\nMJPEG :81 / UDP 4210"]
+    NANO["Arduino Nano\n조향·ESC·초음파·터치·꼬리"]
+    UNO["Arduino Uno\n전면 16x2 LCD 고양이 입모양"]
+  end
+
+  T98 --> TRANS
+  KB --> TRANS
+  ESP -- "MJPEG (CIF 15fps)" --> AI
+  ESP -- "무복사 스트림" --> UI
+  AI -- "표지판 속도·회피 조향" --> TRANS
+  TRANS -- "14B 제어 패킷 (30Hz)" --> ESP
+  ESP <-->|"UART0 115200bps"| NANO
+  NANO -- "10B 텔레메트리 (10Hz)" --> TRANS
+  TRANS --> UI
+  TRANS --> AUDIO
+  NANO -- "D8/D9 표정 신호" --> UNO
+```
+
+### 자율주행 비전·제어 파이프라인
+
+```mermaid
+flowchart TD
+  CAM["ESP32-CAM MJPEG 수신\n(0°/90°/180°/270° 회전)"] --> SPLIT["병렬 비전 처리"]
+  SPLIT --> OCR["RapidOCR 속도 표지판 인식\n(색상 무관 10~100 숫자 카드)"]
+  SPLIT --> YOLO["YOLOv8n 객체 탐지\n+ 5구역 바닥 윤곽 보조"]
+  OCR -- "2프레임 연속 확정" --> SPD["목표 모터 출력(%) 갱신\n10→40% · 50→68% · 100→100%"]
+  YOLO --> RISK["좌·중·우 5구역 위험도 계산"]
+  US["전·후방 초음파 텔레메트리"] --> RISK
+  RISK --> PLAN["회피 조향 및 긴급 정지/후진 탈출"]
+  SPD --> PKT["14B 제어 패킷 조립\n(Bit15 AUTO / Bit14 AUTO_REV)"]
+  PLAN --> PKT
+  PKT --> NANO["Arduino Nano 실시간 구동"]
+```
+
+---
+
+## 3. 디지털 계기판 & 소프트웨어 작동 화면
+
+| 01. 메인 대시보드 대기 화면 | 04. 고양이 쓰다듬기 상호작용 (`=^.^= PURR~`) |
+| :---: | :---: |
+| ![메인 대기화면](docs/screenshots/01_메인_대시보드_대기화면.png) | ![고양이 상호작용](docs/screenshots/04_고양이_상호작용_쓰다듬기.png) |
+
+| 05. 후진(`R`) 후방 초음파 경고 & 자동 정지 | 06. 키보드 주행 모드 (`WASD` + `Q/E`) |
+| :---: | :---: |
+| ![후방 초음파 경고](docs/screenshots/05_후진_후방초음파_장애물경고.png) | ![키보드 주행](docs/screenshots/06_키보드_주행모드.png) |
+
+| 07. 설정 ① 주행·데모 시뮬레이션 | 08. 설정 ② 자율주행·AI 튜닝 |
+| :---: | :---: |
+| ![설정 주행 데모](docs/screenshots/07_설정_주행_데모_시뮬레이션.png) | ![설정 자율주행 AI](docs/screenshots/08_설정_자율주행_AI튜닝.png) |
+
+| 09. 설정 ③ 연결·카메라 (90° 회전 · CIF) | 10. 설정 ④ T98 핸들·사운드 테스트 |
+| :---: | :---: |
+| ![설정 연결 카메라](docs/screenshots/09_설정_연결_카메라_90도회전.png) | ![설정 핸들 사운드](docs/screenshots/10_설정_핸들_사운드.png) |
+
+---
+
+## 4. 통신 프로토콜 (14B 제어 / 10B 텔레메트리)
+
+기존 [WCL-INU/NRF24L01_T98_Arduino_Wireless_Communication](https://github.com/WCL-INU/NRF24L01_T98_Arduino_Wireless_Communication)의 14바이트 패킷 구조와 100% 호환되면서, 미사용 상위 비트로 자율주행을 확장했습니다.
+
+### 제어 패킷 (MacBook → ESP32-CAM UDP `4210` / USB → Nano, 14 Bytes, `30Hz`)
+
+| 오프셋 | 크기 | 타입 (LE) | 필드명 | 설명 |
+| :---: | :---: | :---: | :--- | :--- |
+| `0..1` | 2B | `uint8[2]` | Header | `0xAA 0x55` |
+| `2..3` | 2B | `uint16` | `steer` | 조향 `0..65535` (중앙 `32768`) |
+| `4..5` | 2B | `uint16` | `brake` | 브레이크 `0..65535` |
+| `6..7` | 2B | `uint16` | `accel` | 수동 가속 페달 / 자율주행 시 목표 출력(`%`) |
+| `8..9` | 2B | `uint16` | `buttons` | `Bit 0..12`: T98 버튼 `1..13` (`1,2,9,10` 예약) · `Bit 14`: `AUTO_REV (0x4000)` · `Bit 15`: `AUTO_MODE (0x8000)` |
+| `10..11` | 2B | `uint16` | `pov` | 수동 POV / 자율주행 시 인식된 표지판 숫자 (없으면 `0xFFFF`) |
+| `12..13` | 2B | `uint8[2]` | Footer | `0x55 0xAA` |
+
+### 텔레메트리 패킷 (Nano → ESP32-CAM / USB → MacBook, 10 Bytes, `10Hz`)
+
+| 오프셋 | 크기 | 타입 (LE) | 필드명 | 설명 |
+| :---: | :---: | :---: | :--- | :--- |
+| `0..1` | 2B | `uint8[2]` | Header | `0xBB 0x66` |
+| `2..3` | 2B | `int16` | `front_cm` | 전방 초음파 거리 `cm` (`-1`=미감지) |
+| `4..5` | 2B | `int16` | `rear_cm` | 후방 초음파 거리 `cm` (`-1`=미감지) |
+| `6` | 1B | `int8` | `output_percent` | 실제 모터 출력 `-100 .. +100%` |
+| `7` | 1B | `uint8` | `flags` | `Bit0`: ready · `Bit1`: blocked · `Bit2`: autoMode · `Bit3`: cruiseOn · `Bit4..6`: gear(`R/N/1/2/3`) · `Bit7`: touchWagging |
+| `8..9` | 2B | `uint8[2]` | Footer | `0x66 0xBB` |
+
+---
+
+## 5. 하드웨어 설계 및 만능기판 배선
+
+7×9cm 단면 만능기판 1장에 점퍼선 0개·선 교차 0개로 설계하고, 흔들림·역삽입 방지를 위해 XH2.54 커넥터를 적용했습니다. 인터랙티브 배선도는 [docs/hardware/perfboard_layout.html](docs/hardware/perfboard_layout.html)에서 브라우저로 열어 확인할 수 있습니다.
+
+| 만능기판 앞면 (부품 실장) | 만능기판 뒷면 (1층 단면 납땜) |
+| :---: | :---: |
+| ![만능기판 앞면](docs/hardware/perfboard_front.jpg) | ![만능기판 뒷면](docs/hardware/perfboard_back_soldering.jpg) |
+
+### 전원 레일 분리 설계 (GND만 공통 통합)
+
+| 전원 레일 | 공급원 | 연결 부하 |
+| :--- | :--- | :--- |
+| **BEC 7.4V** | ESC BEC (`J6`) | 전방 조향 서보(`J5`), Arduino Nano `VIN`, 전원용 Uno #1·#2 (`J17`) |
+| **5V-A** | Uno #1 (`J16`) | ESP32-CAM 보조 보드 (`J14 → J14-B`) + `C4 100µF` |
+| **5V-B** | Uno #2 (`J15`) | 꼬리 서보(`J7`), DFPlayer Mini, 후방 초음파(`J13`) + `C1 100µF` |
+| **Nano 5V** | Nano 내장 5V | 전방 초음파(`J10`), 터치 센서(`J9`) |
+
+### Arduino Nano & Uno 핀맵 요약
+
+| 보드 | 핀 | 커넥터 | 연결 부품 | 비고 |
+| :--- | :--- | :---: | :--- | :--- |
+| Nano | `D3` / `D4` | `J5` / `J6` | 조향 서보 / ESC | `7.4V` BEC 라인 |
+| Nano | `D12` / `D10` / `D5` | `J1` / `J2` / `J3` | 좌·우 깜빡이 / 브레이크등 | `220Ω` 전류 제한 저항 |
+| Nano | `D11` | `J7` | 고양이 꼬리 서보 | `5V-B` |
+| Nano | `A2` / `A3` | `J10` | 전방 초음파 (`TRIG` / `ECHO`) | `Nano 5V`, 20cm 정지 |
+| Nano | `D7` / `D6` | `J13` | 후방 초음파 (`TRIG` / `ECHO`) | `5V-B`, 15cm 후진 차단 |
+| Nano | `A6` | `J9` | 터치 센서 (TTP223) | `analogRead > 500`, 3회 골골송 |
+| Nano | `A0` / `D13` | DFPlayer | MP3 모듈 (`RX` / `TX`) | `1kΩ` 보호 저항, `stopListening()` |
+| Nano | `RX0` / `TX1` | `J14` | ESP32-CAM UART0 | `115200bps`, 1k/2k 3.3V 분압 |
+| Nano | `D8` / `D9` | 여유 핀 | Uno LCD 표정 트리거 | Active-LOW (`D8`: 웃음, `D9`: 화남) |
+| Uno | `A4` / `A5` | I2C LCD | 16×2 고양이 입모양 LCD | `0x27`/`0x3F` 자동 감지 |
+| Uno | `D2` / `D3` | 표정 입력 | Nano `D8` / `D9` 연결 | `INPUT_PULLUP`, 미연결 시 살짝 웃음 |
+
+---
+
+## 6. 트러블슈팅 및 배운 점
+
+1. **대학 캠퍼스 2.4GHz 혼잡 환경(`INUWiFi`, 34개 AP) ESP32-CAM 랙 해결**
+   - **원인**: 링크 속도가 `6Mbps`로 하락한 환경에서 서버 이중 JPEG 인코딩, `urllib` 32KB 블로킹 읽기, 카메라 XCLK `20MHz` RF 간섭이 겹침.
+   - **해결**: ESP32 `XCLK 10MHz` 하향 + `esp_wifi_set_ps(WIFI_PS_NONE)` + 채널 6 + `CIF 400×296 q=20` 약 15fps 페이싱(`<1Mbps`), Mac 측 `http.client` `Content-Length` 1프레임 파서 + 무복사 MJPEG 패스스루 + UDP `30Hz` 최적화 적용.
+2. **macOS `pygame`/SDL2 조이스틱 메모리 크래시 해결**
+   - **원인**: `pygame 2.6.1` SDL2 `AudioQueue` 스레드와 조이스틱 재초기화가 macOS에서 `libsystem_malloc SIGTRAP` 크래시 유발.
+   - **해결**: `pygame`을 완전 제거하고 macOS `IOKit.hid`를 직접 읽는 네이티브 Swift 바이너리([t98_hid_reader.swift](mac_esp_app/t98_hid_reader.swift))를 구현해 `50Hz` 무크래시 안정 수신 달성.
+3. **LCD I2C(`A5` SCL) 기판 쇼트로 인한 0.65초 조향 리셋 해결**
+   - **원인**: `i2c_probe` 진단 결과 `J11` 분리 상태에서도 `SCL(A5)=0` 쇼트 확인 → AVR `Wire` 타임아웃 누적(`408ms+`)으로 `LINK_TIMEOUT_MS(500ms)` 초과, 0.65초마다 `safeReset()` 발생.
+   - **해결**: 나노 펌웨어에 I2C 타임아웃 보호 적용 후 `USE_LCD=false` 전환, 여유 핀 `D8/D9`로 표정 신호를 보내 별도 Arduino Uno([uno_catcar_lcd.ino](uno_catcar_lcd/uno_catcar_lcd.ino))가 전면 입모양 LCD를 독립 구동하도록 분리하여 제어 루프 `10Hz` 완전 복구.
+4. **터치 센서(`J9`) 핀 순서 반전 및 `Old Bootloader(57600)` 진단**
+   - **원인**: 시중 TTP223(`VCC-I/O-GND`)과 기판 `J9`(`S-5V-GND`) 핀 순서 불일치로 역전압(`0.61V↔1.10V`) 및 브라운아웃 재부팅 발생.
+   - **해결**: `A6` ADC 진단 코드로 핀 역연결을 특정·교정해 `110(IDLE) ↔ 1023(TOUCHED)` 정상 동작 확인.
+
+---
+
+## 7. 저장소 구조 및 실행 방법
+
+```text
+catcar_autonomous/
+├── nano_catcar_auto/          # Arduino Nano 차량 제어 · 센서 · 자율주행 펌웨어 (1,419 lines)
+├── esp32_cam_bridge/          # ESP32-CAM SoftAP · MJPEG · UDP<->UART 브리지 (431 lines)
+├── uno_catcar_lcd/            # Arduino Uno 전면 16x2 LCD 고양이 입모양 3종 (198 lines)
+├── pc_controller/             # YOLOv8n 회피 · RapidOCR 표지판 · 프로토콜 · 단위 테스트
+│   ├── camera_stream.py       # 무복사 MJPEG 수신 & 90°/180°/270° 회전
+│   ├── sign_reader.py         # 색상 무관 속도 표지판 숫자 인식
+│   ├── obstacle_avoidance.py  # 5구역 장애물 회피 플래너
+│   ├── protocol.py            # 14B 제어 / 10B 텔레메트리 코덱
+│   ├── config.json            # 통신 · AI · 휠 · 카메라 영구 설정
+│   └── tests/test_catcar.py   # 단위 테스트 (10/10 통과)
+├── mac_esp_app/               # macOS 네이티브 디지털 계기판 앱
+│   ├── CatCarCockpit.swift    # AppKit + WKWebView 네이티브 앱 번들 소스
+│   ├── t98_hid_reader.swift   # IOKit.hid T98 레이싱 휠 전용 리더
+│   ├── cockpit_server.py      # 하이브리드 전송 · HTTP/MJPEG 서버 · AI 오케스트레이션
+│   ├── cockpit.html           # OEM 디지털 계기판 UI + GPU Canvas ADAS HUD
+│   ├── virtual_sim.py         # 2.5D 가상 도로 데모 시뮬레이터
+│   ├── sound_engine.py        # CoreAudio 13종 고양이/차량 사운드 엔진
+│   └── sounds/                # 01_ready.mp3 ~ 13_rear_beep_continuous.mp3
+└── docs/
+    ├── screenshots/           # 01~10 Retina 작동 스크린샷
+    ├── hardware/              # 만능기판 실물 앞·뒷면 사진 및 인터랙티브 배선도 HTML
+    └── presentation/          # 발표자료 PPTX, 소프트웨어·발표 JSON 메타데이터
+```
+
+### macOS 설치 및 실행
+
+```bash
+# 1. Python 가상환경 및 의존성 설치
+cd pc_controller
+bash setup_mac.sh
+
+# 2. 단위 테스트 실행 (10/10 통과 확인)
+.venv/bin/python tests/test_catcar.py
+
+# 3. 디지털 계기판 서버 직접 실행 (브라우저 http://127.0.0.1:8765 접속)
+.venv/bin/python ../mac_esp_app/cockpit_server.py
+```
+
+- **Wi-Fi 연결**: 맥북 Wi-Fi에서 **`CatCar-ESP32`** (비밀번호 없음, 채널 6)에 연결하면 카메라와 제어가 자동 연동됩니다.
+- **차량 없이 체험**: 앱 하단의 **`데모 모드`** 또는 **`키보드 주행`** 버튼으로 즉시 가상 도로 자율주행·표지판 인식·장애물 회피를 테스트할 수 있습니다.
+
+---
+
+## 8. 발표 자료 및 메타데이터
+
+- 📊 발표 슬라이드 원본: [docs/presentation/catcar_presentation.pptx](docs/presentation/catcar_presentation.pptx)
+- 📐 인터랙티브 만능기판 설계도: [docs/hardware/perfboard_layout.html](docs/hardware/perfboard_layout.html)
+- 🧾 소프트웨어 구조 JSON: [docs/presentation/catcar_software_summary.json](docs/presentation/catcar_software_summary.json)
+- 🗂️ 발표 · 트러블슈팅 · 핀맵 JSON: [docs/presentation/catcar_presentation_data.json](docs/presentation/catcar_presentation_data.json)
+- 🖼️ 작동 사진 설명서: [docs/presentation/00_사진_설명서.md](docs/presentation/00_사진_설명서.md)
