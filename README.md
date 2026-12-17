@@ -210,6 +210,10 @@ flowchart LR
 | :---: | :---: |
 | ![1차 브레드보드 배선도](docs/hardware/breadboard_wiring_v1.png) | ![1차 브레드보드 실물 조립](docs/hardware/breadboard_actual_build.jpg) |
 
+| 2차 PCB 설계도 — 부품면 (앞면, 점퍼 0 · 교차 0) | 2차 PCB 설계도 — 납땜면 (좌우 반전 배선) |
+| :---: | :---: |
+| ![2차 PCB 설계도 앞면](docs/hardware/perfboard_v2_schematic_front.png) | ![2차 PCB 설계도 납땜면](docs/hardware/perfboard_v2_schematic_back.png) |
+
 | 2차 PCB 앞면 (`v5` 최적화 설계 반영) | 2차 PCB 차체 아크릴 상판 최종 실장 |
 | :---: | :---: |
 | ![2차 PCB 앞면](docs/hardware/perfboard_v2_front.jpg) | ![2차 PCB 차체 실장](docs/hardware/perfboard_v2_chassis_mounted.jpg) |
