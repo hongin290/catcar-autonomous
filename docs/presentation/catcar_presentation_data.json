@@ -18,6 +18,41 @@
       "10_설정_핸들_사운드.png"
     ]
   },
+  "hardware_build_evolution": {
+    "exterior_shell_steps": [
+      "1. 3D 모델링: 귀, 눈, 전면 LCD 입모양 그릴 및 초음파 마운트 설계",
+      "2. 3D 프린팅: 고양이 외관 뼈대 출력",
+      "3. 사포질: 표면 단차 다듬기",
+      "4. 락카칠: 기본 색상 균일 도색",
+      "5. 양모펠트: 고양이 털 질감 부착",
+      "6. 클레이: 이마 M자 무늬, 귀 안쪽 분홍색, 수염 마감"
+    ],
+    "pcb_design_principles": [
+      "7x9cm 단면 만능기판 1장 통합 (점퍼 0 · 선 교차 0 · 곁가지 최소화)",
+      "XH 2.54 커넥터 채택: 역삽입 방지 홈, 주행 진동 이탈 방지, 모듈별 분리 교체·테스트 용이 (실물 하우징 간격 5.75mm 자동 DRC 검증)",
+      "4개 독립 전원 레일 분리 (BEC 7.4V / 5V-A / 5V-B / Nano 5V) 및 GND 공통 통합",
+      "하단 섀시(VRX 모터 + 금색 방열판 ESC) / 상단 아크릴 데크(2차 PCB + Arduino Uno + XH 2.54 하네스) 2층 실장"
+    ],
+    "revisions": [
+      {
+        "revision": "1차 만능기판 (실패)",
+        "photos": ["docs/hardware/perfboard_v1_front.jpg", "docs/hardware/perfboard_back_soldering.jpg"],
+        "details": "7x9cm 단면 기판에 XH 2.54 커넥터, 220Ω 저항, DFPlayer Mini, 나노 소켓을 배치하고 동선·리드선을 직접 자르고 구부려 단면 납땜",
+        "outcome": "실패 — 아두이노 나노를 소켓에 연결하기만 하면 원인 불명의 RST–GND 핀 쇼트가 발생해 부팅 불가"
+      },
+      {
+        "revision": "브레드보드 임시 재구성 (중간 시연)",
+        "details": "1차 기판 실패 후 브레드보드로 회로 재구성(전원선 색 구분, 동일 핀맵 유지). 작업 중 TTP223B 터치 센서 핀 파손 시 버튼 방식(D9)으로 우회 구현",
+        "outcome": "기본 과제 4종 + 추가 기능 6종 시연 성공"
+      },
+      {
+        "revision": "2차 PCB v5 & 차체 최종 실장 (성공)",
+        "photos": ["docs/hardware/perfboard_v2_front.jpg", "docs/hardware/perfboard_v2_chassis_mounted.jpg", "docs/hardware/perfboard_layout.html"],
+        "details": "perfboard_layout.html 자동 DRC 최적화 배선으로 2차 PCB 신규 제작 후 RC카 아크릴 상판에 2차 PCB + Arduino Uno + XH 2.54 하네스 장착",
+        "outcome": "LCD 간헐 미동작(A5 SCL 이슈) 제외 전 기능 성공 — LCD는 나노 D8/D9 표정 신호 출력 + 별도 Arduino Uno(uno_catcar_lcd.ino) 분리 구동으로 해결"
+      }
+    ]
+  },
   "hardware_wiring_summary": {
     "power_domains": [
       { "rail": "BEC 7.4V", "source": "ESC BEC (J6)", "loads": ["전방 조향 서보 (J5)", "Arduino Nano VIN", "전원용 Uno #1·#2 VIN (J17)"], "note": "공통 GND 통합" },
