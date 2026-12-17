@@ -58,19 +58,17 @@
       "하단 섀시(VRX 모터 + 금색 방열판 ESC + 조향 서보 + 7.4V 배터리) / 상단 아크릴 데크(2차 PCB + Arduino Uno + XH 2.54 하네스) 2층 실장"
     ],
     "purchased_hardware_bom": {
-      "vendor": "알파마이크로 (AlphaMicro)",
-      "subtotal_krw": 30740,
       "items": [
-        { "name": "아두이노 ESP32-CAM (OV2640 카메라, 4M PSRAM)", "qty": 1, "price_krw": 11440, "role": "Wi-Fi SoftAP · MJPEG 영상 스트리밍 · UDP<->UART 브리지" },
-        { "name": "아두이노 나노 보드 (NANO USB-C TYPE, ATmega328P, 납땜 완료)", "qty": 3, "price_krw": 9690, "role": "메인 차체 제어 MCU (예비 포함)" },
-        { "name": "PCB 만능기판 양면 에폭시 빵판 7x9cm", "qty": 6, "price_krw": 3660, "role": "1차·2차 통합 PCB 제작 및 여분" },
-        { "name": "핀헤더 소켓 Single 1x15 Straight (2.54mm)", "qty": 10, "price_krw": 1600, "role": "나노·ESP32·DFPlayer 착탈식 소켓 실장" },
-        { "name": "점퍼 케이블 40P MF (10cm 1개 + 20cm 1개)", "qty": 2, "price_krw": 1230, "role": "상·하부 데크 및 Uno/센서 배선" },
-        { "name": "아두이노 MINI MP3 플레이어 모듈 (DFPlayer Mini)", "qty": 1, "price_krw": 1090, "role": "13종 고양이·경고 MP3 하드웨어 재생" },
-        { "name": "정전식 터치 센서 (TTP223 1개 + TTP223B Blue 2개)", "qty": 3, "price_krw": 950, "role": "양모펠트 아래 쓰다듬기 감지 (예비 포함)" },
-        { "name": "아두이노 Mini360 DC-DC 강하형 스텝다운 모듈", "qty": 1, "price_krw": 470, "role": "7.4V -> 5V 독립 전원 강압" },
-        { "name": "아두이노 2030 소형 스피커 1.5W", "qty": 1, "price_krw": 430, "role": "차체 고양이 사운드 출력" },
-        { "name": "핀헤더 Single 1x40Pin Straight (2.54mm)", "qty": 2, "price_krw": 180, "role": "커넥터 및 테스트 포인트 구성" }
+        { "name": "아두이노 ESP32-CAM (OV2640 카메라, 4M PSRAM)", "qty": 1, "role": "Wi-Fi SoftAP · MJPEG 영상 스트리밍 · UDP<->UART 브리지" },
+        { "name": "아두이노 나노 보드 (NANO USB-C TYPE, ATmega328P, 납땜 완료)", "qty": 3, "role": "메인 차체 제어 MCU (예비 포함)" },
+        { "name": "PCB 만능기판 양면 에폭시 빵판 7x9cm", "qty": 6, "role": "1차·2차 통합 PCB 제작 및 여분" },
+        { "name": "핀헤더 소켓 Single 1x15 Straight (2.54mm)", "qty": 10, "role": "나노·ESP32·DFPlayer 착탈식 소켓 실장" },
+        { "name": "점퍼 케이블 40P MF (10cm 1개 + 20cm 1개)", "qty": 2, "role": "상·하부 데크 및 Uno/센서 배선" },
+        { "name": "아두이노 MINI MP3 플레이어 모듈 (DFPlayer Mini)", "qty": 1, "role": "13종 고양이·경고 MP3 하드웨어 재생" },
+        { "name": "정전식 터치 센서 (TTP223 1개 + TTP223B Blue 2개)", "qty": 3, "role": "양모펠트 아래 쓰다듬기 감지 (예비 포함)" },
+        { "name": "아두이노 Mini360 DC-DC 강하형 스텝다운 모듈", "qty": 1, "role": "7.4V -> 5V 독립 전원 강압" },
+        { "name": "아두이노 2030 소형 스피커 1.5W", "qty": 1, "role": "차체 고양이 사운드 출력" },
+        { "name": "핀헤더 Single 1x40Pin Straight (2.54mm)", "qty": 2, "role": "커넥터 및 테스트 포인트 구성" }
       ],
       "existing_kit_parts": [
         "VRX RC카 섀시(휠베이스 258mm) · DC 구동 모터 · 금색 방열판 ESC · 7.4V 배터리 · 전방 조향 서보",
@@ -86,13 +84,13 @@
       },
       {
         "revision": "브레드보드 임시 재구성 (중간 시연)",
-        "details": "1차 기판 실패 후 브레드보드로 회로 재구성(전원선 색 구분, 동일 핀맵 유지). 작업 중 TTP223B 터치 센서 핀 파손 시 버튼 방식(D9)으로 우회 구현",
+        "details": "1차 기판 실패 후 브레드보드로 회로 재구성(전원선 색 구분, 동일 핀맵 유지). 기존 터치 센서의 핀이 SMD 타입이라 배선 중 부러져 설치 불가 -> 1차 시연에서는 버튼 방식(D9)으로 임시 우회",
         "outcome": "기본 과제 4종 + 추가 기능 6종 시연 성공"
       },
       {
         "revision": "2차 PCB v5 & 차체 최종 실장 (성공)",
         "photos": ["docs/hardware/perfboard_v2_front.jpg", "docs/hardware/perfboard_v2_chassis_mounted.jpg", "docs/hardware/perfboard_layout.html"],
-        "details": "perfboard_layout.html 자동 DRC 최적화 배선으로 2차 PCB 신규 제작 후 RC카 아크릴 상판에 2차 PCB + Arduino Uno + XH 2.54 하네스 장착",
+        "details": "perfboard_layout.html 자동 DRC 최적화 배선으로 2차 PCB를 새로 제작해 RC카 아크릴 상판에 실장. 파손된 SMD 터치 센서는 내구성 있는 일반 스루홀 핀헤더 타입 TTP223B(Blue)를 새로 구매·교체해 장착",
         "outcome": "LCD 간헐 미동작(A5 SCL 이슈) 제외 전 기능 성공 — LCD는 나노 D8/D9 표정 신호 출력 + 별도 Arduino Uno(uno_catcar_lcd.ino) 분리 구동으로 해결"
       }
     ]
@@ -174,17 +172,19 @@
     },
     {
       "id": "TS-04",
-      "title": "터치 센서(J9) 역연결 쇼트·무한 재부팅 및 Old Bootloader(57600) 진단",
-      "symptom": "터치 센서 미인식 및 나노 시리얼 무한 재부팅, 115200bps 업로드 동기화 실패",
+      "title": "기존 SMD 터치 센서 핀 파손 교체, 핀 역연결 교정 및 Old Bootloader(57600) 진단",
+      "symptom": "기존 SMD 타입 터치 센서의 핀이 부러져 차체 설치 불가; 교체 후에도 터치 미인식·나노 재부팅 및 115200bps 업로드 동기화 실패 발생",
       "root_causes": [
-        "시중 TTP223(VCC-I/O-GND)과 만능기판 J9(S-5V-GND) 1·2번 핀 순서 차이로 역전압 다이오드 드롭(0.61V↔1.10V) 및 전원 드롭 발생",
+        "기존 터치 센서가 SMD 핀 타입으로 외력에 취약해 배선·조립 중 핀 파손 발생",
+        "신규 구매한 TTP223B(VCC-I/O-GND)와 만능기판 J9(S-5V-GND) 1·2번 핀 순서 차이로 역전압 드롭 발생",
         "교체 장착한 나노 보드가 Old Bootloader(57600bps) 사양임"
       ],
       "solutions": [
+        "1차 시연은 버튼 우회 후, 일반 스루홀 핀헤더 타입 TTP223B(Blue)를 새로 구매·교체해 차체 고정 문제 해결",
         "A6 ADC 진단 펌웨어(touch_probe)로 핀 역연결 특정 -> 선 순서 교정 후 A6=110(IDLE) ↔ 1023(TOUCHED) 검증",
         "arduino:avr:nano:cpu=atmega328old로 정상 업로드 및 14B/10B 실시간 텔레메트리 확인"
       ],
-      "result": "터치 1회 야옹 / 3회 연속 골골송 + 꼬리 흔들기 + 앱 =^.^= NYAA~/PURR~ 정상 연동"
+      "result": "터치 센서 안정 실장 및 터치 1회 야옹 / 3회 연속 골골송 + 꼬리 흔들기 + 앱 =^.^= NYAA~/PURR~ 정상 연동"
     }
   ],
   "verification_and_metrics": {
@@ -278,14 +278,14 @@
     },
     {
       "slide": 8,
-      "title": "핵심 트러블슈팅 & 검증 결과",
+      "title": "하드웨어 시행착오 · 트러블슈팅 & 검증 결과",
       "key_points": [
-        "캠퍼스 Wi-Fi 랙 해결 (XCLK 10MHz + CIF 15fps + 무복사 MJPEG)",
-        "macOS pygame 크래시 해결 (Swift IOKit.hid T98 리더 직접 구현)",
-        "하드웨어 디버깅 (I2C A5 쇼트 진단→Uno 분리, J9 핀 역연결 해결)",
+        "1차 PCB RST–GND 쇼트 실패 -> 자동 DRC 설계로 2차 PCB(v5) 재제작 성공 (LCD 간헐 이슈는 별도 Arduino Uno 분리)",
+        "기존 SMD 타입 터치 센서 핀 파손 -> 1차 버튼 우회 후 스루홀 TTP223B(Blue) 신규 구매·교체 및 핀 순서 교정",
+        "소프트웨어 안정화: 캠퍼스 Wi-Fi 영상 랙(CIF 15fps + 무복사 MJPEG) · macOS T98(Swift IOKit.hid)",
         "단위 테스트 10/10 통과 및 실차 주행·센서 연동 검증 완료"
       ],
-      "recommended_visuals": ["troubleshooting_highlights 요약 표"]
+      "recommended_visuals": ["1차/2차 PCB 비교 사진", "troubleshooting_highlights 요약 표"]
     }
   ],
   "git_repository_recommendations": {
