@@ -52,11 +52,31 @@
       "6. 클레이: 이마 M자 무늬, 귀 안쪽 분홍색, 수염 마감"
     ],
     "pcb_design_principles": [
-      "7x9cm 단면 만능기판 1장 통합 (점퍼 0 · 선 교차 0 · 곁가지 최소화)",
-      "XH 2.54 커넥터 채택: 역삽입 방지 홈, 주행 진동 이탈 방지, 모듈별 분리 교체·테스트 용이 (실물 하우징 간격 5.75mm 자동 DRC 검증)",
-      "4개 독립 전원 레일 분리 (BEC 7.4V / 5V-A / 5V-B / Nano 5V) 및 GND 공통 통합",
-      "하단 섀시(VRX 모터 + 금색 방열판 ESC) / 상단 아크릴 데크(2차 PCB + Arduino Uno + XH 2.54 하네스) 2층 실장"
+      "7x9cm 양면 에폭시 만능기판 1장 통합 (단면 1층 배선 · 점퍼 0 · 선 교차 0 · 곁가지 최소화)",
+      "1x15 핀헤더 소켓 착탈식 실장(Nano·ESP32·DFPlayer) 및 XH 2.54 커넥터 채택(역삽입·진동 이탈 방지, 실물 하우징 간격 5.75mm 자동 DRC 검증)",
+      "4개 독립 전원 레일 분리 (BEC 7.4V / 5V-A / 5V-B / Nano 5V) + Mini360 DC-DC 강압 및 100uF 커패시터 노이즈 차단",
+      "하단 섀시(VRX 모터 + 금색 방열판 ESC + 조향 서보 + 7.4V 배터리) / 상단 아크릴 데크(2차 PCB + Arduino Uno + XH 2.54 하네스) 2층 실장"
     ],
+    "purchased_hardware_bom": {
+      "vendor": "알파마이크로 (AlphaMicro)",
+      "subtotal_krw": 30740,
+      "items": [
+        { "name": "아두이노 ESP32-CAM (OV2640 카메라, 4M PSRAM)", "qty": 1, "price_krw": 11440, "role": "Wi-Fi SoftAP · MJPEG 영상 스트리밍 · UDP<->UART 브리지" },
+        { "name": "아두이노 나노 보드 (NANO USB-C TYPE, ATmega328P, 납땜 완료)", "qty": 3, "price_krw": 9690, "role": "메인 차체 제어 MCU (예비 포함)" },
+        { "name": "PCB 만능기판 양면 에폭시 빵판 7x9cm", "qty": 6, "price_krw": 3660, "role": "1차·2차 통합 PCB 제작 및 여분" },
+        { "name": "핀헤더 소켓 Single 1x15 Straight (2.54mm)", "qty": 10, "price_krw": 1600, "role": "나노·ESP32·DFPlayer 착탈식 소켓 실장" },
+        { "name": "점퍼 케이블 40P MF (10cm 1개 + 20cm 1개)", "qty": 2, "price_krw": 1230, "role": "상·하부 데크 및 Uno/센서 배선" },
+        { "name": "아두이노 MINI MP3 플레이어 모듈 (DFPlayer Mini)", "qty": 1, "price_krw": 1090, "role": "13종 고양이·경고 MP3 하드웨어 재생" },
+        { "name": "정전식 터치 센서 (TTP223 1개 + TTP223B Blue 2개)", "qty": 3, "price_krw": 950, "role": "양모펠트 아래 쓰다듬기 감지 (예비 포함)" },
+        { "name": "아두이노 Mini360 DC-DC 강하형 스텝다운 모듈", "qty": 1, "price_krw": 470, "role": "7.4V -> 5V 독립 전원 강압" },
+        { "name": "아두이노 2030 소형 스피커 1.5W", "qty": 1, "price_krw": 430, "role": "차체 고양이 사운드 출력" },
+        { "name": "핀헤더 Single 1x40Pin Straight (2.54mm)", "qty": 2, "price_krw": 180, "role": "커넥터 및 테스트 포인트 구성" }
+      ],
+      "existing_kit_parts": [
+        "VRX RC카 섀시(휠베이스 258mm) · DC 구동 모터 · 금색 방열판 ESC · 7.4V 배터리 · 전방 조향 서보",
+        "Arduino Uno · 16x2 I2C LCD · HC-SR04 초음파 센서 x2 · 꼬리 서보 · LED 3종/저항/커패시터 · XH 2.54 커넥터 · Thrustmaster T98 레이싱 휠"
+      ]
+    },
     "revisions": [
       {
         "revision": "1차 만능기판 (실패)",
